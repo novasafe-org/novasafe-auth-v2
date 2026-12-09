@@ -31,6 +31,7 @@ import {
   requestPasswordResetAction,
   verifyPasswordResetOtpAction,
 } from "@/lib/auth/password-reset-actions";
+import { isGoogleSignInUiEnabled } from "@/lib/auth/google-config";
 
 type Step =
   | "login"
@@ -304,7 +305,9 @@ function LoginScreen({
 
       <div className="space-y-2">
         <SocialBtn icon="apple" label="Continue with Apple" />
-        <SocialBtn icon="google" label="Continue with Google" />
+        {isGoogleSignInUiEnabled() && (
+          <SocialBtn icon="google" label="Continue with Google" />
+        )}
         {/* <SocialBtn icon="passkey" label="Sign in with Passkey" /> */}
       </div>
 

@@ -3,7 +3,7 @@ import { ArrowRight, KeyRound, Loader2 } from "lucide-react";
 
 import { checkSignupEmailAction, type CheckEmailResult } from "@/lib/auth";
 import { buildLoginUrl } from "@/config";
-import { getGoogleWebClientId, isGoogleSignInEnabled } from "@/lib/auth/google-config";
+import { isGoogleSignInEnabled, isGoogleSignInUiEnabled } from "@/lib/auth/google-config";
 import { Divider, ErrorBanner, Field, Input, PrimaryButton } from "@/components/auth/primitives";
 
 interface IdentityStepProps {
@@ -139,22 +139,26 @@ export function IdentityStep({
         Continue <ArrowRight className="h-4 w-4" />
       </PrimaryButton>
 
-      <Divider label="or" />
+      {isGoogleSignInUiEnabled() && (
+        <>
+          <Divider label="or" />
 
-      <button
-        type="button"
-        onClick={onGoogleSignup}
-        disabled={!isGoogleSignInEnabled() || googleLoading || submitting || !onGoogleSignup}
-        title={
-          isGoogleSignInEnabled()
-            ? undefined
-            : "Google Sign-In requires VITE_GOOGLE_WEB_CLIENT_ID"
-        }
-        className="group w-full h-11 rounded-[10px] bg-card border border-border text-[13px] font-medium inline-flex items-center justify-center gap-2.5 shadow-xs disabled:opacity-60 disabled:cursor-not-allowed hover:bg-secondary transition-colors"
-      >
-        <KeyRound className="h-4 w-4" />
-        {googleLoading ? "Connecting to Google…" : "Sign up with Google"}
-      </button>
+          <button
+            type="button"
+            onClick={onGoogleSignup}
+            disabled={!isGoogleSignInEnabled() || googleLoading || submitting || !onGoogleSignup}
+            title={
+              isGoogleSignInEnabled()
+                ? undefined
+                : "Google Sign-In requires VITE_GOOGLE_WEB_CLIENT_ID"
+            }
+            className="group w-full h-11 rounded-[10px] bg-card border border-border text-[13px] font-medium inline-flex items-center justify-center gap-2.5 shadow-xs disabled:opacity-60 disabled:cursor-not-allowed hover:bg-secondary transition-colors"
+          >
+            <KeyRound className="h-4 w-4" />
+            {googleLoading ? "Connecting to Google…" : "Sign up with Google"}
+          </button>
+        </>
+      )}
 
       <a
         href={buildLoginUrl(next ? { next } : undefined)}

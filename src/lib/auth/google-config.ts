@@ -1,5 +1,16 @@
 import { authConfig } from "@/config";
 
+/**
+ * Product-stage UI gate. Keep Google OAuth handlers/config wired; only hide buttons.
+ * Flip to `true` when Google sign-in should be offered again.
+ */
+export const GOOGLE_SIGN_IN_UI_ENABLED = false;
+
+/** Whether login/signup screens should render the Google button. */
+export function isGoogleSignInUiEnabled(): boolean {
+  return GOOGLE_SIGN_IN_UI_ENABLED;
+}
+
 /** Google web client id — runtime server .env with optional build-time fallback. */
 export function getGoogleWebClientId(): string {
   if (typeof window !== "undefined") {
