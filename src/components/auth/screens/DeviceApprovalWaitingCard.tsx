@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Check, Loader2, Smartphone } from "lucide-react";
 
 import {
   cancelDeviceApprovalAction,
   pollDeviceApprovalAction,
+  resendDeviceApprovalOtpAction,
+  verifyDeviceApprovalOtpAction,
   type DeviceApprovalPending,
 } from "@/lib/auth";
-import { GhostButton, Section } from "@/components/auth/primitives";
+import { OtpInput } from "@/components/auth/OtpInput";
+import { GhostButton, PrimaryButton, Section } from "@/components/auth/primitives";
 
 interface DeviceApprovalWaitingCardProps {
   consent: DeviceApprovalPending;
@@ -17,11 +20,13 @@ interface DeviceApprovalWaitingCardProps {
   onCancel: () => void;
 }
 
-const POLL_MS = 2500;
+const POLL_MS = 1500;
+const CODE_LENGTH = 6;
 
 /**
  * Web waiting UI while a trusted mobile device approves this sign-in.
  * Matches the “Approve sign-in from your mobile device” design.
+ * When email OTP fallback is present, also accept the 6-digit code here.
  */
 export function DeviceApprovalWaitingCard({
   consent,
@@ -32,7 +37,11 @@ export function DeviceApprovalWaitingCard({
 }: DeviceApprovalWaitingCardProps) {
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [otpHint, setOtpHint] = useState(consent.otpDestinationHint ?? null);
   const redirecting = useRef(false);
+  const showOtp = consent.fallback === "otp" || Boolean(otpHint);
 
   useEffect(() => {
     let cancelled = false;
@@ -89,6 +98,49 @@ export function DeviceApprovalWaitingCard({
     onCancel();
   }
 
+  async function submitOtp(event: FormEvent) {
+    event.preventDefault();
+    if (otpLoading || redirecting.current) return;
+    if (otpCode.length !== CODE_LENGTH) {
+      setError("Enter the 6-digit code from your email");
+      return;
+    }
+    setOtpLoading(true);
+    setError(null);
+    try {
+      const result = await verifyDeviceApprovalOtpAction({
+        data: { alertId: consent.alertId, code: otpCode, next: next ?? null },
+      });
+      if (result.status === "confirmed") {
+        redirecting.current = true;
+        window.location.assign(result.redirectTo || redirectTo);
+        return;
+      }
+      setError(result.message);
+    } catch {
+      setError("Could not verify the code. Try again.");
+    } finally {
+      setOtpLoading(false);
+    }
+  }
+
+  async function resendOtp() {
+    setError(null);
+    try {
+      const result = await resendDeviceApprovalOtpAction({
+        data: { alertId: consent.alertId },
+      });
+      if (result.status === "ok") {
+        if (result.destinationHint) setOtpHint(result.destinationHint);
+        setError(result.message ?? "Code sent. Check your email.");
+        return;
+      }
+      setError(result.message);
+    } catch {
+      setError("Could not resend the code. Try again.");
+    }
+  }
+
   return (
     <Section>
       <div className="flex flex-col items-center text-center">
@@ -106,6 +158,17 @@ export function DeviceApprovalWaitingCard({
         </h1>
         <p className="mt-3 text-[14px] leading-relaxed text-muted-foreground max-w-[24rem]">
           Open the NovaSafe mobile app and approve this new login to continue.
+          {consent.deviceName ? (
+            <>
+              {" "}
+              Request from{" "}
+              <span className="text-foreground font-medium">
+                {consent.deviceName}
+                {consent.platform ? ` · ${consent.platform}` : ""}
+              </span>
+              .
+            </>
+          ) : null}
         </p>
 
         <div className="mt-8 inline-flex items-center gap-2.5 text-[13px] font-medium text-foreground">
@@ -114,18 +177,43 @@ export function DeviceApprovalWaitingCard({
         </div>
 
         {error ? (
-          <p className="mt-4 text-[12.5px] text-muted-foreground" role="status">
+          <p className="mt-4 text-[12.5px] text-muted-foreground max-w-[24rem]" role="status">
             {error}
           </p>
         ) : null}
-
-        {consent.otpDestinationHint ? (
-          <p className="mt-3 text-[12px] text-muted-foreground">
-            You can also approve via the email code we sent to{" "}
-            <span className="font-medium text-foreground">{consent.otpDestinationHint}</span>.
-          </p>
-        ) : null}
       </div>
+
+      {showOtp ? (
+        <form onSubmit={submitOtp} className="mt-8 space-y-4 text-left" noValidate>
+          <p className="text-[12.5px] text-muted-foreground text-center">
+            Or enter the 6-digit email code
+            {otpHint ? (
+              <>
+                {" "}
+                sent to <span className="font-medium text-foreground">{otpHint}</span>
+              </>
+            ) : null}
+            .
+          </p>
+          <OtpInput
+            length={CODE_LENGTH}
+            value={otpCode}
+            onChange={setOtpCode}
+            disabled={otpLoading || cancelling}
+            ariaLabel="Device approval email code"
+          />
+          <PrimaryButton type="submit" loading={otpLoading} disabled={otpCode.length !== CODE_LENGTH}>
+            {otpLoading ? "Verifying…" : "Verify email code"}
+          </PrimaryButton>
+          <button
+            type="button"
+            onClick={() => void resendOtp()}
+            className="w-full text-center text-[12px] text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Resend email code
+          </button>
+        </form>
+      ) : null}
 
       <div className="mt-10">
         <GhostButton type="button" onClick={handleCancel} disabled={cancelling}>
