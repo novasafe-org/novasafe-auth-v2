@@ -18,6 +18,10 @@ export {
   pollDeviceApprovalAction,
   cancelDeviceApprovalAction,
   restorePendingDeviceApprovalAction,
+  startQrLoginAction,
+  pollQrLoginAction,
+  startAppCodeLoginAction,
+  verifyAppCodeLoginAction,
   type LoginResult,
   type GoogleLoginResult,
   type LogoutResult,
@@ -25,6 +29,9 @@ export {
   type DeviceApprovalPollResult,
   type DeviceApprovalCancelResult,
   type RestorePendingDeviceApprovalResult,
+  type StartQrLoginResult,
+  type PollQrLoginResult,
+  type StartAppCodeLoginResult,
 } from "./server-actions";
 
 export {

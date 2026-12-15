@@ -512,6 +512,184 @@ export const cancelDeviceApprovalAction = createServerFn({ method: "POST" }).han
   },
 );
 
+/* ------------------------------------------------------------------------- */
+/* Web QR / app-code login                                                   */
+/* ------------------------------------------------------------------------- */
+
+export type StartQrLoginResult =
+  | {
+      status: "ok";
+      challengeId: string;
+      secret: string;
+      qrPayload: string;
+      expiresInSeconds: number;
+    }
+  | { status: "error"; message: string; code?: string };
+
+export type PollQrLoginResult =
+  | { status: "pending" }
+  | { status: "ok"; redirectTo: string }
+  | { status: "expired"; message: string }
+  | { status: "error"; message: string };
+
+export type StartAppCodeLoginResult =
+  | {
+      status: "ok";
+      challengeId: string;
+      secret: string;
+      expiresInSeconds: number;
+      message?: string;
+    }
+  | { status: "error"; message: string; code?: string };
+
+const pollQrSchema = z.object({
+  challengeId: z.string().min(1),
+  secret: z.string().min(1),
+  next: z.string().url().optional().nullable(),
+});
+
+const startAppCodeSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address"),
+});
+
+const verifyAppCodeSchema = z.object({
+  challengeId: z.string().min(1),
+  secret: z.string().min(1),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit code from your phone"),
+  next: z.string().url().optional().nullable(),
+});
+
+/** Browser: create a QR challenge (no email/password). */
+export const startQrLoginAction = createServerFn({ method: "POST" }).handler(
+  async (): Promise<StartQrLoginResult> => {
+    try {
+      const response = await authApi.startWebQrLogin();
+      if (!response.success || !response.challengeId || !response.secret || !response.qrPayload) {
+        return {
+          status: "error",
+          message: response.message ?? "Could not start QR sign-in. Try again.",
+        };
+      }
+      return {
+        status: "ok",
+        challengeId: response.challengeId,
+        secret: response.secret,
+        qrPayload: response.qrPayload,
+        expiresInSeconds: response.expiresInSeconds ?? 300,
+      };
+    } catch (err) {
+      if (err instanceof ApiError) {
+        return { status: "error", message: err.message, code: err.code };
+      }
+      return { status: "error", message: "Could not start QR sign-in. Try again in a moment." };
+    }
+  },
+);
+
+/**
+ * Browser: poll until the phone claims the QR, then set the session cookie.
+ * QR login never requires It’s me confirmation.
+ */
+export const pollQrLoginAction = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => parseActionInput(pollQrSchema, input))
+  .handler(async ({ data }): Promise<PollQrLoginResult> => {
+    try {
+      const response = await authApi.pollWebQrLogin(data.challengeId, data.secret);
+      const status = String(response.status || "").toLowerCase();
+
+      if (status === "pending") {
+        return { status: "pending" };
+      }
+
+      if (status === "expired") {
+        return {
+          status: "expired",
+          message: response.message ?? "This QR code expired. Start again.",
+        };
+      }
+
+      if (status === "ready") {
+        const token = response.accessToken ?? response.token;
+        if (!token) {
+          return { status: "error", message: "Sign-in succeeded but no session was returned. Try again." };
+        }
+
+        clearAllPendingApprovalCookies();
+        writeSessionCookie(token);
+        return {
+          status: "ok",
+          redirectTo: resolvePostAuthRedirect(data.next ?? null),
+        };
+      }
+
+      if (status === "completed") {
+        return {
+          status: "error",
+          message: response.message ?? "This QR sign-in was already used. Start again.",
+        };
+      }
+
+      return {
+        status: "error",
+        message: response.message ?? "Could not check QR status. Try again.",
+      };
+    } catch (err) {
+      if (err instanceof ApiError) {
+        return { status: "error", message: err.message || "Could not check QR status." };
+      }
+      return { status: "error", message: "Could not check QR status. Try again in a moment." };
+    }
+  });
+
+/** Browser: email-first app-code challenge. */
+export const startAppCodeLoginAction = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => parseActionInput(startAppCodeSchema, input))
+  .handler(async ({ data }): Promise<StartAppCodeLoginResult> => {
+    try {
+      const response = await authApi.startWebAppCodeLogin({ email: data.email });
+      if (!response.success || !response.challengeId || !response.secret) {
+        return {
+          status: "error",
+          message: response.message ?? "Could not start app-code sign-in. Try again.",
+        };
+      }
+      return {
+        status: "ok",
+        challengeId: response.challengeId,
+        secret: response.secret,
+        expiresInSeconds: response.expiresInSeconds ?? 60,
+        message: response.message,
+      };
+    } catch (err) {
+      if (err instanceof ApiError) {
+        return { status: "error", message: err.message, code: err.code };
+      }
+      return {
+        status: "error",
+        message: "Could not start app-code sign-in. Try again in a moment.",
+      };
+    }
+  });
+
+/** Browser: verify 6-digit code from the phone and establish a session. */
+export const verifyAppCodeLoginAction = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => parseActionInput(verifyAppCodeSchema, input))
+  .handler(async ({ data }): Promise<LoginResult> => {
+    try {
+      const response = await authApi.verifyWebAppCodeLogin({
+        challengeId: data.challengeId,
+        secret: data.secret,
+        code: data.code,
+      });
+      return finalizeAuthenticatedLogin(response, data.next);
+    } catch (err) {
+      return toApiErrorResult(err);
+    }
+  });
+
 /**
  * After a remount or confirm→app→login bounce, restore the waiting UI from
  * the pending-session + approval-meta cookies (or finish promote if already confirmed).
