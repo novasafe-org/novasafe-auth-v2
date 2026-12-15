@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.18
+
+### Changed
+
+fix(auth): device-approval waiting OTP and promote
+
 ## v1.1.17
 
 ### Changed
