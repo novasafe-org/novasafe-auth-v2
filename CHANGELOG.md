@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.20
+
+### Changed
+
+fix(auth): QR copy for instant scan login
+
 ## v1.1.19
 
 ### Changed
