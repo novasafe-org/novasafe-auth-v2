@@ -9,14 +9,15 @@ import { ErrorBanner, GhostButton, PrimaryButton, Section, Title } from "@/compo
 interface QrLoginCardProps {
   next?: string;
   onBack: () => void;
+  onRejected?: () => void;
 }
 
 const POLL_MS = 2000;
 
 /**
- * Web QR sign-in: show a scannable code; phone claims it with no push/confirm.
+ * Web QR sign-in: show a scannable code; phone scan + It’s me finishes login.
  */
-export function QrLoginCard({ next, onBack }: QrLoginCardProps) {
+export function QrLoginCard({ next, onBack, onRejected }: QrLoginCardProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
@@ -92,6 +93,11 @@ export function QrLoginCard({ next, onBack }: QrLoginCardProps) {
           window.location.assign(result.redirectTo);
           return;
         }
+        if (result.status === "rejected") {
+          redirecting.current = true;
+          onRejected?.();
+          return;
+        }
         if (result.status === "expired") {
           setError(result.message);
           setQrDataUrl(null);
@@ -122,7 +128,7 @@ export function QrLoginCard({ next, onBack }: QrLoginCardProps) {
       cancelled = true;
       if (timer) window.clearTimeout(timer);
     };
-  }, [challengeId, secret, next]);
+  }, [challengeId, secret, next, onRejected]);
 
   useEffect(() => {
     if (!challengeId) return;
@@ -148,7 +154,7 @@ export function QrLoginCard({ next, onBack }: QrLoginCardProps) {
       <Title
         eyebrow="QR code"
         title="Scan with NovaSafe"
-        sub="Open Manage Devices on your phone, tap Scan QR, and point the camera at this code. No password needed."
+        sub="Open Manage Devices on your phone, tap Scan QR, then approve It’s me on the notification. No password needed."
       />
 
       {error && <ErrorBanner message={error} />}

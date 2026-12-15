@@ -40,8 +40,9 @@ export function DeviceApprovalWaitingCard({
   const [otpCode, setOtpCode] = useState("");
   const [otpLoading, setOtpLoading] = useState(false);
   const [otpHint, setOtpHint] = useState(consent.otpDestinationHint ?? null);
+  const [emailOtpOpen, setEmailOtpOpen] = useState(false);
   const redirecting = useRef(false);
-  const showOtp = consent.fallback === "otp" || Boolean(otpHint);
+  const canUseEmailOtp = consent.fallback === "otp" || Boolean(consent.otpDestinationHint);
 
   useEffect(() => {
     let cancelled = false;
@@ -183,36 +184,53 @@ export function DeviceApprovalWaitingCard({
         ) : null}
       </div>
 
-      {showOtp ? (
-        <form onSubmit={submitOtp} className="mt-8 space-y-4 text-left" noValidate>
-          <p className="text-[12.5px] text-muted-foreground text-center">
-            Or enter the 6-digit email code
-            {otpHint ? (
-              <>
-                {" "}
-                sent to <span className="font-medium text-foreground">{otpHint}</span>
-              </>
-            ) : null}
-            .
-          </p>
-          <OtpInput
-            length={CODE_LENGTH}
-            value={otpCode}
-            onChange={setOtpCode}
-            disabled={otpLoading || cancelling}
-            ariaLabel="Device approval email code"
-          />
-          <PrimaryButton type="submit" loading={otpLoading} disabled={otpCode.length !== CODE_LENGTH}>
-            {otpLoading ? "Verifying…" : "Verify email code"}
-          </PrimaryButton>
-          <button
-            type="button"
-            onClick={() => void resendOtp()}
-            className="w-full text-center text-[12px] text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Resend email code
-          </button>
-        </form>
+      {/* Email OTP is opt-in so this card never looks like the app-code screen. */}
+      {canUseEmailOtp ? (
+        <div className="mt-8 space-y-4">
+          {!emailOtpOpen ? (
+            <button
+              type="button"
+              onClick={() => setEmailOtpOpen(true)}
+              className="w-full text-center text-[12.5px] text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Approve via email code instead
+            </button>
+          ) : (
+            <form onSubmit={submitOtp} className="space-y-4 text-left" noValidate>
+              <p className="text-[12.5px] text-muted-foreground text-center">
+                Email approval code
+                {otpHint ? (
+                  <>
+                    {" "}
+                    sent to <span className="font-medium text-foreground">{otpHint}</span>
+                  </>
+                ) : null}
+                . This is not the app-code from Manage Devices.
+              </p>
+              <OtpInput
+                length={CODE_LENGTH}
+                value={otpCode}
+                onChange={setOtpCode}
+                disabled={otpLoading || cancelling}
+                ariaLabel="Device approval email code"
+              />
+              <PrimaryButton
+                type="submit"
+                loading={otpLoading}
+                disabled={otpCode.length !== CODE_LENGTH}
+              >
+                {otpLoading ? "Verifying…" : "Verify email code"}
+              </PrimaryButton>
+              <button
+                type="button"
+                onClick={() => void resendOtp()}
+                className="w-full text-center text-[12px] text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Resend email code
+              </button>
+            </form>
+          )}
+        </div>
       ) : null}
 
       <div className="mt-10">

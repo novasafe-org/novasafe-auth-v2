@@ -607,6 +607,7 @@ export type PollQrLoginResult =
   | { status: "pending" }
   | { status: "ok"; redirectTo: string }
   | { status: "expired"; message: string }
+  | { status: "rejected"; message: string }
   | { status: "error"; message: string };
 
 export type StartAppCodeLoginResult =
@@ -685,6 +686,13 @@ export const pollQrLoginAction = createServerFn({ method: "POST" })
         return {
           status: "expired",
           message: response.message ?? "This QR code expired. Start again.",
+        };
+      }
+
+      if (status === "rejected") {
+        return {
+          status: "rejected",
+          message: response.message ?? "That sign-in was blocked on your phone.",
         };
       }
 
