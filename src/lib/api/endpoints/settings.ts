@@ -30,4 +30,27 @@ export const settingsApi = {
       },
     );
   },
+
+  requestDeviceLoginOtp(alertId: string, token: string) {
+    return apiFetch<{ success: boolean; message?: string; destinationHint?: string }>(
+      `${PREFIX}/devices/alerts/${encodeURIComponent(alertId)}/request-otp`,
+      {
+        method: "POST",
+        body: {},
+        token,
+      },
+    );
+  },
+
+  verifyDeviceLoginOtp(alertId: string, otp: string, token: string) {
+    return apiFetch<{
+      success: boolean;
+      status?: string;
+      message?: string;
+    }>(`${PREFIX}/devices/alerts/${encodeURIComponent(alertId)}/verify-otp`, {
+      method: "POST",
+      body: { otp },
+      token,
+    });
+  },
 };

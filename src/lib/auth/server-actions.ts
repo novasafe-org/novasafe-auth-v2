@@ -115,6 +115,11 @@ export type DeviceApprovalPollResult =
   | { status: "rejected" }
   | { status: "error"; message: string };
 
+export type DeviceApprovalOtpResult =
+  | { status: "ok"; message?: string; destinationHint?: string }
+  | { status: "confirmed"; redirectTo: string }
+  | { status: "error"; message: string };
+
 export type DeviceApprovalCancelResult = { status: "ok" } | { status: "error"; message: string };
 
 export type RestorePendingDeviceApprovalResult =
@@ -439,7 +444,7 @@ const deviceApprovalPollSchema = z.object({
 export const pollDeviceApprovalAction = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => parseActionInput(deviceApprovalPollSchema, input))
   .handler(async ({ data }): Promise<DeviceApprovalPollResult> => {
-    const token = readPendingSessionToken();
+    const token = readPendingSessionToken() ?? readSessionToken();
     if (!token) {
       return {
         status: "error",
@@ -453,25 +458,22 @@ export const pollDeviceApprovalAction = createServerFn({ method: "POST" })
 
       // Only promote after an explicit confirm (It’s me / OTP). Never treat
       // unknown / empty status as approved — that bypassed the login hold.
-      if (status === "confirmed") {
+      if (status === "confirmed" || status === "approved") {
         const meta = readPendingApprovalMeta();
+        const redirectTo =
+          resolvePostAuthRedirect(data.next ?? null) ||
+          meta?.redirectTo ||
+          buildAppUrl({ path: "/vault" });
         const promoted = promotePendingSessionCookie();
         if (!promoted) {
-          return {
-            status: "error",
-            message: "Approval session expired. Please sign in again.",
-          };
+          // Pending cookie already cleared / promoted — still finish login if we have a token.
+          writeSessionCookie(token);
+          clearAllPendingApprovalCookies();
         }
-        return {
-          status: "confirmed",
-          redirectTo:
-            resolvePostAuthRedirect(data.next ?? null) ||
-            meta?.redirectTo ||
-            buildAppUrl({ path: "/vault" }),
-        };
+        return { status: "confirmed", redirectTo };
       }
 
-      if (status === "rejected") {
+      if (status === "rejected" || status === "denied") {
         try {
           await authApi.logout(token).catch(() => undefined);
         } finally {
@@ -493,6 +495,81 @@ export const pollDeviceApprovalAction = createServerFn({ method: "POST" })
         status: "error",
         message: "Could not check approval status. Try again in a moment.",
       };
+    }
+  });
+
+const deviceApprovalOtpSchema = z.object({
+  alertId: z.string().min(1),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit code"),
+  next: z.string().url().optional().nullable(),
+});
+
+/** Device B: approve waiting login with email OTP when no live mobile approver. */
+export const verifyDeviceApprovalOtpAction = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => parseActionInput(deviceApprovalOtpSchema, input))
+  .handler(async ({ data }): Promise<DeviceApprovalOtpResult> => {
+    const token = readPendingSessionToken() ?? readSessionToken();
+    if (!token) {
+      return { status: "error", message: "Approval session expired. Please sign in again." };
+    }
+    try {
+      const response = await settingsApi.verifyDeviceLoginOtp(data.alertId, data.code, token);
+      const status = String(response.status || "").toLowerCase();
+      if (response.success && (status === "confirmed" || status === "approved" || !status)) {
+        const meta = readPendingApprovalMeta();
+        const redirectTo =
+          resolvePostAuthRedirect(data.next ?? null) ||
+          meta?.redirectTo ||
+          buildAppUrl({ path: "/vault" });
+        const promoted = promotePendingSessionCookie();
+        if (!promoted) {
+          writeSessionCookie(token);
+          clearAllPendingApprovalCookies();
+        }
+        return { status: "confirmed", redirectTo };
+      }
+      return {
+        status: "error",
+        message: response.message ?? "Could not verify the code. Try again.",
+      };
+    } catch (err) {
+      if (err instanceof ApiError) {
+        return { status: "error", message: err.message || "Could not verify the code." };
+      }
+      return { status: "error", message: "Could not verify the code. Try again in a moment." };
+    }
+  });
+
+export const resendDeviceApprovalOtpAction = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    parseActionInput(z.object({ alertId: z.string().min(1) }), input),
+  )
+  .handler(async ({ data }): Promise<DeviceApprovalOtpResult> => {
+    const token = readPendingSessionToken() ?? readSessionToken();
+    if (!token) {
+      return { status: "error", message: "Approval session expired. Please sign in again." };
+    }
+    try {
+      const response = await settingsApi.requestDeviceLoginOtp(data.alertId, token);
+      if (!response.success) {
+        return {
+          status: "error",
+          message: response.message ?? "Could not resend the code.",
+        };
+      }
+      return {
+        status: "ok",
+        message: response.message ?? "Code sent.",
+        destinationHint: response.destinationHint,
+      };
+    } catch (err) {
+      if (err instanceof ApiError) {
+        return { status: "error", message: err.message || "Could not resend the code." };
+      }
+      return { status: "error", message: "Could not resend the code. Try again in a moment." };
     }
   });
 
