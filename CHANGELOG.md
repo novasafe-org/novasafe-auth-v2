@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.15
+
+### Changed
+
+feat(auth): web device-login approval waiting UI
+
 ## v1.1.14
 
 ### Changed
