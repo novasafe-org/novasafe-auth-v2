@@ -213,6 +213,53 @@ export const authApi = {
     );
   },
 
+  startWebQrLogin() {
+    return apiFetch<{
+      success: boolean;
+      challengeId: string;
+      secret: string;
+      qrPayload: string;
+      expiresInSeconds: number;
+      message?: string;
+    }>(`${PREFIX}/web-login/qr/start`, {
+      method: "POST",
+      body: {},
+    });
+  },
+
+  pollWebQrLogin(challengeId: string, secret: string) {
+    const qs = new URLSearchParams({ secret });
+    return apiFetch<{
+      success: boolean;
+      status: "pending" | "ready" | "expired" | "completed" | string;
+      accessToken?: string;
+      token?: string;
+      message?: string;
+    }>(`${PREFIX}/web-login/qr/${encodeURIComponent(challengeId)}/status?${qs.toString()}`, {
+      method: "GET",
+    });
+  },
+
+  startWebAppCodeLogin(payload: { email: string }) {
+    return apiFetch<{
+      success: boolean;
+      challengeId: string;
+      secret: string;
+      expiresInSeconds: number;
+      message?: string;
+    }>(`${PREFIX}/web-login/app-code/start`, {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  verifyWebAppCodeLogin(payload: { challengeId: string; secret: string; code: string }) {
+    return apiFetch<LoginResponse>(`${PREFIX}/web-login/app-code/verify`, {
+      method: "POST",
+      body: payload,
+    });
+  },
+
   requestPasswordReset(payload: { email: string }) {
     return apiFetch<{ success: boolean; message?: string }>(`${PREFIX}/password-reset/request`, {
       method: "POST",

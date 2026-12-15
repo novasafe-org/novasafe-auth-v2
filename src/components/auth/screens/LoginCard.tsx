@@ -1,5 +1,16 @@
-import { useState, type FormEvent } from "react";
-import { ArrowRight, Building2, Eye, EyeOff, KeyRound, Lock, X } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  ArrowRight,
+  Building2,
+  ChevronDown,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  QrCode,
+  Smartphone,
+  X,
+} from "lucide-react";
 
 import { messageForGoogleOtpRequired } from "@/lib/auth/google-login-messages";
 import {
@@ -38,6 +49,10 @@ interface LoginCardProps {
   onDeviceApprovalRequired: (consent: DeviceApprovalPending, redirectTo: string) => void;
   /** Opens the forgot-password flow (same shell, different step). */
   onForgotPassword?: (email: string) => void;
+  /** Switch to QR web login (no email/password). */
+  onChooseQr?: () => void;
+  /** Switch to progressive app-code web login. */
+  onChooseAppCode?: () => void;
 }
 
 export function LoginCard({
@@ -47,6 +62,8 @@ export function LoginCard({
   onTwoFactorRequired,
   onDeviceApprovalRequired,
   onForgotPassword,
+  onChooseQr,
+  onChooseAppCode,
 }: LoginCardProps) {
   const ssoEnabled = useFeatureFlag("sso");
   const enterpriseEnabled = useFeatureFlag("enterprise");
@@ -57,6 +74,26 @@ export function LoginCard({
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [otherOpen, setOtherOpen] = useState(false);
+  const otherRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!otherOpen) return;
+    const onPointer = (event: MouseEvent) => {
+      if (otherRef.current && !otherRef.current.contains(event.target as Node)) {
+        setOtherOpen(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOtherOpen(false);
+    };
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [otherOpen]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -262,6 +299,64 @@ export function LoginCard({
           )}
         </PrimaryButton>
       </form>
+
+      <Divider label="or" />
+
+      <div className="relative" ref={otherRef}>
+        <button
+          type="button"
+          onClick={() => setOtherOpen((o) => !o)}
+          aria-expanded={otherOpen}
+          aria-haspopup="menu"
+          className="w-full h-11 rounded-[10px] bg-card border border-border text-[13px] font-medium inline-flex items-center justify-center gap-2 shadow-xs hover:bg-secondary transition-colors"
+        >
+          Sign in with other options
+          <ChevronDown
+            className={`h-4 w-4 text-muted-foreground transition-transform ${otherOpen ? "rotate-180" : ""}`}
+          />
+        </button>
+        {otherOpen && (
+          <div
+            role="menu"
+            className="absolute z-20 mt-2 w-full rounded-xl border border-border bg-card shadow-lg overflow-hidden"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              className="w-full px-3.5 py-3 text-left text-[13px] hover:bg-secondary inline-flex items-center gap-2.5 transition-colors"
+              onClick={() => {
+                setOtherOpen(false);
+                onChooseQr?.();
+              }}
+            >
+              <QrCode className="h-4 w-4 text-primary" />
+              <span>
+                <span className="block font-medium text-foreground">QR code</span>
+                <span className="block text-[11px] text-muted-foreground">
+                  Scan with the NovaSafe app on your phone
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="w-full px-3.5 py-3 text-left text-[13px] hover:bg-secondary inline-flex items-center gap-2.5 border-t border-border transition-colors"
+              onClick={() => {
+                setOtherOpen(false);
+                onChooseAppCode?.();
+              }}
+            >
+              <Smartphone className="h-4 w-4 text-primary" />
+              <span>
+                <span className="block font-medium text-foreground">App code</span>
+                <span className="block text-[11px] text-muted-foreground">
+                  Enter a short code shown under Manage Devices
+                </span>
+              </span>
+            </button>
+          </div>
+        )}
+      </div>
 
       {showEnterpriseSignIn && (
         <>

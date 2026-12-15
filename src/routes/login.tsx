@@ -13,6 +13,8 @@ import { ForgotPasswordCard } from "@/components/auth/screens/ForgotPasswordCard
 import { TwoFactorCard } from "@/components/auth/screens/TwoFactorCard";
 import { DeviceApprovalWaitingCard } from "@/components/auth/screens/DeviceApprovalWaitingCard";
 import { DeviceApprovalRejectedCard } from "@/components/auth/screens/DeviceApprovalRejectedCard";
+import { QrLoginCard } from "@/components/auth/screens/QrLoginCard";
+import { AppCodeLoginCard } from "@/components/auth/screens/AppCodeLoginCard";
 import { buildSignupUrl } from "@/config";
 
 /**
@@ -49,6 +51,8 @@ export const Route = createFileRoute("/login")({
 type Stage =
   | { kind: "login" }
   | { kind: "forgot"; initialEmail?: string }
+  | { kind: "qr" }
+  | { kind: "app-code" }
   | { kind: "two-factor"; email: string; message: string }
   | {
       kind: "device-approval";
@@ -101,22 +105,34 @@ function LoginRoute() {
       ? "Welcome back"
       : stage.kind === "forgot"
         ? "Account recovery"
-        : stage.kind === "device-approval" || stage.kind === "device-rejected"
-          ? "Device approval"
-          : "Two-factor";
+        : stage.kind === "qr"
+          ? "QR sign-in"
+          : stage.kind === "app-code"
+            ? "App code"
+            : stage.kind === "device-approval" || stage.kind === "device-rejected"
+              ? "Device approval"
+              : "Two-factor";
   const headline =
     stage.kind === "login"
       ? "The vault that disappears when you don't need it."
       : stage.kind === "forgot"
         ? "Recovery, the way it should be — private and effortless."
-        : stage.kind === "device-approval"
-          ? "Confirm this sign-in on a device you already trust."
-          : stage.kind === "device-rejected"
-            ? "That sign-in was blocked to keep your vault safe."
-            : "A second factor that takes one second.";
+        : stage.kind === "qr"
+          ? "Scan once with a device you already trust."
+          : stage.kind === "app-code"
+            ? "A short code from your phone unlocks the web vault."
+            : stage.kind === "device-approval"
+              ? "Confirm this sign-in on a device you already trust."
+              : stage.kind === "device-rejected"
+                ? "That sign-in was blocked to keep your vault safe."
+                : "A second factor that takes one second.";
 
   const showSignupCta =
-    stage.kind === "login" || stage.kind === "forgot" || stage.kind === "two-factor";
+    stage.kind === "login" ||
+    stage.kind === "forgot" ||
+    stage.kind === "two-factor" ||
+    stage.kind === "qr" ||
+    stage.kind === "app-code";
 
   if (restoringApproval && stage.kind === "login") {
     return (
@@ -153,6 +169,8 @@ function LoginRoute() {
           loginNotice={loginNotice}
           onClearNotice={() => setLoginNotice(null)}
           onForgotPassword={(initialEmail) => setStage({ kind: "forgot", initialEmail })}
+          onChooseQr={() => setStage({ kind: "qr" })}
+          onChooseAppCode={() => setStage({ kind: "app-code" })}
           onTwoFactorRequired={(email, message) => setStage({ kind: "two-factor", email, message })}
           onDeviceApprovalRequired={(consent, redirectTo) =>
             setStage({ kind: "device-approval", consent, redirectTo })
@@ -170,6 +188,10 @@ function LoginRoute() {
             setStage({ kind: "login" });
           }}
         />
+      ) : stage.kind === "qr" ? (
+        <QrLoginCard next={next} onBack={() => setStage({ kind: "login" })} />
+      ) : stage.kind === "app-code" ? (
+        <AppCodeLoginCard next={next} onBack={() => setStage({ kind: "login" })} />
       ) : stage.kind === "two-factor" ? (
         <TwoFactorCard
           email={stage.email}
