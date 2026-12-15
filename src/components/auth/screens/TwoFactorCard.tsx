@@ -1,7 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Check, Mail, RefreshCw } from "lucide-react";
 
-import { verifyTwoFactorAction, type LoginResult } from "@/lib/auth";
+import {
+  verifyTwoFactorAction,
+  type DeviceApprovalPending,
+  type LoginResult,
+} from "@/lib/auth";
 import { toAuthActionMessage, isExpectedAuthClientError } from "@/lib/auth/action-errors";
 import { OtpInput } from "@/components/auth/OtpInput";
 import { ErrorBanner, PrimaryButton, Section, Title } from "@/components/auth/primitives";
@@ -11,12 +15,18 @@ interface TwoFactorCardProps {
   /** Optional `next` URL forwarded from the landing CTAs. */
   next?: string;
   onBack: () => void;
+  onDeviceApprovalRequired?: (consent: DeviceApprovalPending, redirectTo: string) => void;
 }
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 30;
 
-export function TwoFactorCard({ email, next, onBack }: TwoFactorCardProps) {
+export function TwoFactorCard({
+  email,
+  next,
+  onBack,
+  onDeviceApprovalRequired,
+}: TwoFactorCardProps) {
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +65,10 @@ export function TwoFactorCard({ email, next, onBack }: TwoFactorCardProps) {
     }
 
     setLoading(false);
+    if (result.status === "device-approval-required") {
+      onDeviceApprovalRequired?.(result.consent, result.redirectTo);
+      return;
+    }
     if (result.status === "two-factor-required") {
       setError(result.message);
       return;

@@ -81,6 +81,19 @@ export interface LoginResponse {
   picture?: string | null;
   entitlement?: string;
   subscription?: unknown;
+  /** Untrusted device must wait for It’s me / Not me on a trusted device. */
+  pendingDeviceConsent?: PendingDeviceConsent | null;
+}
+
+export interface PendingDeviceConsent {
+  alertId: string;
+  deviceKey: string;
+  deviceName: string;
+  platform: string;
+  status: "pending";
+  fallback?: "otp" | null;
+  otpDestinationHint?: string | null;
+  otpSent?: boolean;
 }
 
 /* ------------------------------------------------------------------------- */

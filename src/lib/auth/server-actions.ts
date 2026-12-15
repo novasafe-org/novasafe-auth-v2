@@ -1,7 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { ApiError, authApi, subscriptionsApi, type AuthUser } from "@/lib/api";
+import {
+  ApiError,
+  authApi,
+  settingsApi,
+  subscriptionsApi,
+  type AuthUser,
+  type LoginResponse,
+  type PendingDeviceConsent,
+} from "@/lib/api";
 import { buildAppUrl, resolvePostAuthRedirect } from "@/config";
 import { parseActionInput } from "./action-errors";
 import {
@@ -10,7 +18,15 @@ import {
   mapGoogleApiError,
   messageForGoogleOtpRequired,
 } from "./google-login-messages";
-import { clearSessionCookie, readSessionToken, writeSessionCookie } from "./session.server";
+import {
+  clearPendingSessionCookie,
+  clearSessionCookie,
+  promotePendingSessionCookie,
+  readPendingSessionToken,
+  readSessionToken,
+  writePendingSessionCookie,
+  writeSessionCookie,
+} from "./session.server";
 
 /**
  * Server functions that bridge the auth UI to the NovaSafe Core backend.
@@ -26,10 +42,25 @@ import { clearSessionCookie, readSessionToken, writeSessionCookie } from "./sess
 /* Result types                                                              */
 /* ------------------------------------------------------------------------- */
 
+export type DeviceApprovalPending = {
+  alertId: string;
+  deviceKey: string;
+  deviceName: string;
+  platform: string;
+  fallback?: "otp" | null;
+  otpDestinationHint?: string | null;
+};
+
 export type LoginResult =
   | {
       status: "ok";
       user: AuthUser;
+      redirectTo: string;
+    }
+  | {
+      status: "device-approval-required";
+      user: AuthUser;
+      consent: DeviceApprovalPending;
       redirectTo: string;
     }
   | {
@@ -57,6 +88,12 @@ export type GoogleLoginResult =
       redirectTo: string;
     }
   | {
+      status: "device-approval-required";
+      user: AuthUser;
+      consent: DeviceApprovalPending;
+      redirectTo: string;
+    }
+  | {
       status: "otp-required";
       message: string;
       provider?: "google" | "apple" | string;
@@ -68,6 +105,65 @@ export type GoogleLoginResult =
       code?: string;
       httpStatus?: number;
     };
+
+export type DeviceApprovalPollResult =
+  | { status: "pending" }
+  | { status: "confirmed"; redirectTo: string }
+  | { status: "rejected" }
+  | { status: "error"; message: string };
+
+export type DeviceApprovalCancelResult = { status: "ok" } | { status: "error"; message: string };
+
+function toDeviceApprovalPending(consent: PendingDeviceConsent): DeviceApprovalPending {
+  return {
+    alertId: consent.alertId,
+    deviceKey: consent.deviceKey,
+    deviceName: consent.deviceName,
+    platform: consent.platform,
+    fallback: consent.fallback ?? null,
+    otpDestinationHint: consent.otpDestinationHint ?? null,
+  };
+}
+
+/**
+ * Shared post-login cookie policy: hold on auth until trusted-device approval
+ * when `pendingDeviceConsent` is present; otherwise set the session cookie.
+ */
+function finalizeAuthenticatedLogin(
+  response: LoginResponse,
+  next: string | null | undefined,
+): Extract<LoginResult, { status: "ok" | "device-approval-required" | "error" }> {
+  const token = response.accessToken ?? response.token;
+  if (!token || !response.user) {
+    return {
+      status: "error",
+      message: response.message ?? "Login failed. Please try again.",
+      code: response.code,
+    };
+  }
+
+  const redirectTo = resolvePostAuthRedirect(next ?? null);
+  const pending = response.pendingDeviceConsent;
+  if (pending?.alertId) {
+    // Do not grant dashboard access until mobile approves.
+    clearSessionCookie();
+    writePendingSessionCookie(token);
+    return {
+      status: "device-approval-required",
+      user: response.user,
+      consent: toDeviceApprovalPending(pending),
+      redirectTo,
+    };
+  }
+
+  clearPendingSessionCookie();
+  writeSessionCookie(token);
+  return {
+    status: "ok",
+    user: response.user,
+    redirectTo,
+  };
+}
 
 /* ------------------------------------------------------------------------- */
 /* Validation                                                                */
@@ -150,22 +246,7 @@ export const loginAction = createServerFn({ method: "POST" })
         };
       }
 
-      const token = response.accessToken ?? response.token;
-      if (!token || !response.user) {
-        return {
-          status: "error",
-          message: response.message ?? "Login failed. Please try again.",
-          code: response.code,
-        };
-      }
-
-      writeSessionCookie(token);
-
-      return {
-        status: "ok",
-        user: response.user,
-        redirectTo: resolvePostAuthRedirect(data.next ?? null),
-      };
+      return finalizeAuthenticatedLogin(response, data.next);
     } catch (err) {
       return toApiErrorResult(err);
     }
@@ -184,22 +265,7 @@ export const verifyTwoFactorAction = createServerFn({ method: "POST" })
         code: data.code,
       });
 
-      const token = response.accessToken ?? response.token;
-      if (!token || !response.user) {
-        return {
-          status: "error",
-          message: response.message ?? "Verification failed. Try again.",
-          code: response.code,
-        };
-      }
-
-      writeSessionCookie(token);
-
-      return {
-        status: "ok",
-        user: response.user,
-        redirectTo: resolvePostAuthRedirect(data.next ?? null),
-      };
+      return finalizeAuthenticatedLogin(response, data.next);
     } catch (err) {
       return toApiErrorResult(err);
     }
@@ -229,21 +295,15 @@ export const googleLoginAction = createServerFn({ method: "POST" })
         };
       }
 
-      const token = response.accessToken ?? response.token;
-      if (!token || !response.user) {
+      const finalized = finalizeAuthenticatedLogin(response, data.next);
+      if (finalized.status === "error") {
         return {
           status: "error",
-          message: response.message ?? "Google sign-in failed. Please try again.",
-          code: response.code,
+          message: finalized.message,
+          code: finalized.code,
         };
       }
-
-      writeSessionCookie(token);
-      return {
-        status: "ok",
-        user: response.user,
-        redirectTo: resolvePostAuthRedirect(data.next ?? null),
-      };
+      return finalized;
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === "NO_ACCOUNT") {
@@ -320,13 +380,87 @@ export const redirectIfAuthenticatedAction = createServerFn({ method: "POST" })
  */
 export const logoutAction = createServerFn({ method: "POST" }).handler(
   async (): Promise<LogoutResult> => {
-    const token = readSessionToken();
+    const token = readSessionToken() ?? readPendingSessionToken();
     try {
       if (token) {
         await authApi.logout(token).catch(() => undefined);
       }
       return { status: "ok" };
     } finally {
+      clearSessionCookie();
+      clearPendingSessionCookie();
+    }
+  },
+);
+
+const deviceApprovalPollSchema = z.object({
+  alertId: z.string().min(1),
+  next: z.string().url().optional().nullable(),
+});
+
+/**
+ * Poll pending-device-login status while the user waits on auth.novasafe.io.
+ * On confirm, promotes the pending cookie to the real session cookie.
+ */
+export const pollDeviceApprovalAction = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => parseActionInput(deviceApprovalPollSchema, input))
+  .handler(async ({ data }): Promise<DeviceApprovalPollResult> => {
+    const token = readPendingSessionToken();
+    if (!token) {
+      return {
+        status: "error",
+        message: "Approval session expired. Please sign in again.",
+      };
+    }
+
+    try {
+      const response = await settingsApi.getDeviceLoginAlertStatus(data.alertId, token);
+      const status = String(response.status || "pending").toLowerCase();
+
+      if (status === "confirmed") {
+        promotePendingSessionCookie();
+        return {
+          status: "confirmed",
+          redirectTo: resolvePostAuthRedirect(data.next ?? null),
+        };
+      }
+
+      if (status === "rejected") {
+        try {
+          await authApi.logout(token).catch(() => undefined);
+        } finally {
+          clearPendingSessionCookie();
+          clearSessionCookie();
+        }
+        return { status: "rejected" };
+      }
+
+      return { status: "pending" };
+    } catch (err) {
+      if (err instanceof ApiError) {
+        return {
+          status: "error",
+          message: err.message || "Could not check approval status.",
+        };
+      }
+      return {
+        status: "error",
+        message: "Could not check approval status. Try again in a moment.",
+      };
+    }
+  });
+
+/** Cancel waiting for mobile approval and revoke the pending session. */
+export const cancelDeviceApprovalAction = createServerFn({ method: "POST" }).handler(
+  async (): Promise<DeviceApprovalCancelResult> => {
+    const token = readPendingSessionToken();
+    try {
+      if (token) {
+        await authApi.logout(token).catch(() => undefined);
+      }
+      return { status: "ok" };
+    } finally {
+      clearPendingSessionCookie();
       clearSessionCookie();
     }
   },

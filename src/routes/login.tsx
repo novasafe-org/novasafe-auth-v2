@@ -3,10 +3,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { rejectAuthenticatedVisitors } from "@/lib/auth/guest-guard";
+import type { DeviceApprovalPending } from "@/lib/auth";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginCard } from "@/components/auth/screens/LoginCard";
 import { ForgotPasswordCard } from "@/components/auth/screens/ForgotPasswordCard";
 import { TwoFactorCard } from "@/components/auth/screens/TwoFactorCard";
+import { DeviceApprovalWaitingCard } from "@/components/auth/screens/DeviceApprovalWaitingCard";
+import { DeviceApprovalRejectedCard } from "@/components/auth/screens/DeviceApprovalRejectedCard";
 import { buildSignupUrl } from "@/config";
 
 /**
@@ -41,7 +44,13 @@ export const Route = createFileRoute("/login")({
 type Stage =
   | { kind: "login" }
   | { kind: "forgot"; initialEmail?: string }
-  | { kind: "two-factor"; email: string; message: string };
+  | { kind: "two-factor"; email: string; message: string }
+  | {
+      kind: "device-approval";
+      consent: DeviceApprovalPending;
+      redirectTo: string;
+    }
+  | { kind: "device-rejected" };
 
 function LoginRoute() {
   const { next } = Route.useSearch();
@@ -53,13 +62,22 @@ function LoginRoute() {
       ? "Welcome back"
       : stage.kind === "forgot"
         ? "Account recovery"
-        : "Two-factor";
+        : stage.kind === "device-approval" || stage.kind === "device-rejected"
+          ? "Device approval"
+          : "Two-factor";
   const headline =
     stage.kind === "login"
       ? "The vault that disappears when you don't need it."
       : stage.kind === "forgot"
         ? "Recovery, the way it should be — private and effortless."
-        : "A second factor that takes one second.";
+        : stage.kind === "device-approval"
+          ? "Confirm this sign-in on a device you already trust."
+          : stage.kind === "device-rejected"
+            ? "That sign-in was blocked to keep your vault safe."
+            : "A second factor that takes one second.";
+
+  const showSignupCta =
+    stage.kind === "login" || stage.kind === "forgot" || stage.kind === "two-factor";
 
   return (
     <AuthShell
@@ -67,15 +85,17 @@ function LoginRoute() {
       headline={headline}
       footer={null}
       topBarAction={
-        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-          <span>New to NovaSafe?</span>
-          <a
-            href={buildSignupUrl()}
-            className="font-medium text-foreground hover:text-primary transition-colors"
-          >
-            Create an account
-          </a>
-        </div>
+        showSignupCta ? (
+          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            <span>New to NovaSafe?</span>
+            <a
+              href={buildSignupUrl()}
+              className="font-medium text-foreground hover:text-primary transition-colors"
+            >
+              Create an account
+            </a>
+          </div>
+        ) : undefined
       }
     >
       {stage.kind === "login" ? (
@@ -85,6 +105,9 @@ function LoginRoute() {
           onClearNotice={() => setLoginNotice(null)}
           onForgotPassword={(initialEmail) => setStage({ kind: "forgot", initialEmail })}
           onTwoFactorRequired={(email, message) => setStage({ kind: "two-factor", email, message })}
+          onDeviceApprovalRequired={(consent, redirectTo) =>
+            setStage({ kind: "device-approval", consent, redirectTo })
+          }
         />
       ) : stage.kind === "forgot" ? (
         <ForgotPasswordCard
@@ -98,8 +121,28 @@ function LoginRoute() {
             setStage({ kind: "login" });
           }}
         />
+      ) : stage.kind === "two-factor" ? (
+        <TwoFactorCard
+          email={stage.email}
+          next={next}
+          onBack={() => setStage({ kind: "login" })}
+          onDeviceApprovalRequired={(consent, redirectTo) =>
+            setStage({ kind: "device-approval", consent, redirectTo })
+          }
+        />
+      ) : stage.kind === "device-approval" ? (
+        <DeviceApprovalWaitingCard
+          consent={stage.consent}
+          redirectTo={stage.redirectTo}
+          next={next}
+          onRejected={() => setStage({ kind: "device-rejected" })}
+          onCancel={() => setStage({ kind: "login" })}
+        />
       ) : (
-        <TwoFactorCard email={stage.email} next={next} onBack={() => setStage({ kind: "login" })} />
+        <DeviceApprovalRejectedCard
+          onTryAgain={() => setStage({ kind: "login" })}
+          onReturnToSignIn={() => setStage({ kind: "login" })}
+        />
       )}
     </AuthShell>
   );

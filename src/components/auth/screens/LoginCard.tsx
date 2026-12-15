@@ -2,7 +2,12 @@ import { useState, type FormEvent } from "react";
 import { ArrowRight, Building2, Eye, EyeOff, KeyRound, Lock, X } from "lucide-react";
 
 import { messageForGoogleOtpRequired } from "@/lib/auth/google-login-messages";
-import { loginAction, googleLoginAction, type LoginResult } from "@/lib/auth";
+import {
+  loginAction,
+  googleLoginAction,
+  type DeviceApprovalPending,
+  type LoginResult,
+} from "@/lib/auth";
 import { toAuthActionMessage, isExpectedAuthClientError } from "@/lib/auth/action-errors";
 import { useFeatureFlag } from "@/lib/feature-flags";
 import {
@@ -29,6 +34,8 @@ interface LoginCardProps {
   onClearNotice?: () => void;
   /** Called when the backend reports `requiresTwoFactor`. */
   onTwoFactorRequired: (email: string, message: string) => void;
+  /** Called when login needs It’s me / Not me on a trusted mobile device. */
+  onDeviceApprovalRequired: (consent: DeviceApprovalPending, redirectTo: string) => void;
   /** Opens the forgot-password flow (same shell, different step). */
   onForgotPassword?: (email: string) => void;
 }
@@ -38,6 +45,7 @@ export function LoginCard({
   loginNotice,
   onClearNotice,
   onTwoFactorRequired,
+  onDeviceApprovalRequired,
   onForgotPassword,
 }: LoginCardProps) {
   const ssoEnabled = useFeatureFlag("sso");
@@ -87,6 +95,11 @@ export function LoginCard({
 
     setLoading(false);
 
+    if (result.status === "device-approval-required") {
+      onDeviceApprovalRequired(result.consent, result.redirectTo);
+      return;
+    }
+
     if (result.status === "two-factor-required") {
       onTwoFactorRequired(result.email, result.message);
       return;
@@ -116,6 +129,10 @@ export function LoginCard({
     try {
       const idToken = await requestGoogleIdToken(clientId);
       const result = await googleLoginAction({ data: { idToken, next: next ?? null } });
+      if (result.status === "device-approval-required") {
+        onDeviceApprovalRequired(result.consent, result.redirectTo);
+        return;
+      }
       if (result.status === "ok") {
         window.location.assign(result.redirectTo);
         return;

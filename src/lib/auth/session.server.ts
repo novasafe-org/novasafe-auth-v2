@@ -51,11 +51,53 @@ export function clearSessionCookie(): void {
   });
 }
 
+/** Cookie holding a session that is waiting for trusted-device approval. */
+const PENDING_COOKIE_NAME = `${authServerConfig.cookie.name}_pending`;
+/** Short TTL — approval should complete within minutes. */
+const PENDING_MAX_AGE_SECONDS = 30 * 60;
+
+export function readPendingSessionToken(): string | null {
+  const value = getCookie(PENDING_COOKIE_NAME);
+  return value && value.length > 0 ? value : null;
+}
+
+export function writePendingSessionCookie(token: string): void {
+  setCookie(PENDING_COOKIE_NAME, token, {
+    domain: authServerConfig.cookie.domain,
+    path: authServerConfig.cookie.path,
+    secure: authServerConfig.cookie.secure,
+    httpOnly: authServerConfig.cookie.httpOnly,
+    sameSite: authServerConfig.cookie.sameSite,
+    maxAge: PENDING_MAX_AGE_SECONDS,
+  });
+}
+
+export function clearPendingSessionCookie(): void {
+  deleteCookie(PENDING_COOKIE_NAME, {
+    domain: authServerConfig.cookie.domain,
+    path: authServerConfig.cookie.path,
+  });
+}
+
+/** Promote a pending (awaiting mobile approval) token to the real session cookie. */
+export function promotePendingSessionCookie(): string | null {
+  const token = readPendingSessionToken();
+  if (!token) return null;
+  writeSessionCookie(token);
+  clearPendingSessionCookie();
+  return token;
+}
+
 export const sessionCookie = Object.freeze({
   name: authServerConfig.cookie.name,
   read: readSessionToken,
   write: writeSessionCookie,
   clear: clearSessionCookie,
+  pendingName: PENDING_COOKIE_NAME,
+  readPending: readPendingSessionToken,
+  writePending: writePendingSessionCookie,
+  clearPending: clearPendingSessionCookie,
+  promotePending: promotePendingSessionCookie,
 });
 
 export type SessionCookieHelpers = typeof sessionCookie;

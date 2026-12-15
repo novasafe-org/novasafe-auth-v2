@@ -15,9 +15,14 @@ export {
   googleLoginAction,
   verifyTwoFactorAction,
   logoutAction,
+  pollDeviceApprovalAction,
+  cancelDeviceApprovalAction,
   type LoginResult,
   type GoogleLoginResult,
   type LogoutResult,
+  type DeviceApprovalPending,
+  type DeviceApprovalPollResult,
+  type DeviceApprovalCancelResult,
 } from "./server-actions";
 
 export {

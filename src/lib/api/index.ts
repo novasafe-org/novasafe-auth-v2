@@ -13,6 +13,7 @@ export type {
   SubscriptionBlockedResponse,
   VerifyOtpPayload,
   DeviceContext,
+  PendingDeviceConsent,
 } from "./endpoints/auth";
 
 export { onboardingApi } from "./endpoints/onboarding";
