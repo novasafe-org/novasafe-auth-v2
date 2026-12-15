@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.16
+
+### Changed
+
+fix(auth): keep device-approval waiting hold across promote and remount
+
 ## v1.1.15
 
 ### Changed
