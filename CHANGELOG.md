@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.17
+
+### Changed
+
+feat(auth): QR and app-code web sign-in
+
 ## v1.1.16
 
 ### Changed
