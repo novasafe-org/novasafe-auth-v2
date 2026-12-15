@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Smartphone } from "lucide-react";
 import {
   startAppCodeLoginAction,
   verifyAppCodeLoginAction,
+  type DeviceApprovalPending,
   type LoginResult,
 } from "@/lib/auth";
 import { toAuthActionMessage, isExpectedAuthClientError } from "@/lib/auth/action-errors";
@@ -21,6 +22,8 @@ import {
 interface AppCodeLoginCardProps {
   next?: string;
   onBack: () => void;
+  /** If verify ever returns device consent, leave this card entirely. */
+  onDeviceApprovalRequired?: (consent: DeviceApprovalPending, redirectTo: string) => void;
 }
 
 const CODE_LENGTH = 6;
@@ -28,7 +31,7 @@ const CODE_LENGTH = 6;
 /**
  * Progressive app-code sign-in: email → Next → 6 digit boxes (replaces password).
  */
-export function AppCodeLoginCard({ next, onBack }: AppCodeLoginCardProps) {
+export function AppCodeLoginCard({ next, onBack, onDeviceApprovalRequired }: AppCodeLoginCardProps) {
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -112,8 +115,8 @@ export function AppCodeLoginCard({ next, onBack }: AppCodeLoginCardProps) {
     setLoading(false);
 
     if (result.status === "device-approval-required") {
-      // App-code sessions skip consent on the backend; treat unexpected hold as error.
-      setError("Unexpected device approval required. Try QR sign-in or password instead.");
+      // Never keep app-code UI mounted under waiting — hand off exclusively.
+      onDeviceApprovalRequired?.(result.consent, result.redirectTo);
       return;
     }
 

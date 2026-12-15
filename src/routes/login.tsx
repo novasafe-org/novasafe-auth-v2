@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
@@ -20,9 +20,8 @@ import { buildSignupUrl } from "@/config";
 /**
  * `/login` — production-grade email + password sign-in.
  *
- * The `next` and `ref` query parameters are accepted (forwarded by landing
- * CTAs and other surfaces) but neither is used to control which screen is
- * rendered — that's a property of the path itself, by design.
+ * Exclusive stage machine: exactly one card mounts at a time (password waiting
+ * never stacks with app-code / QR / login).
  */
 
 const loginSearchSchema = z.object({
@@ -63,14 +62,23 @@ type Stage =
 
 function LoginRoute() {
   const { next } = Route.useSearch();
-  const [stage, setStage] = useState<Stage>({ kind: "login" });
+  const [stage, setStageRaw] = useState<Stage>({ kind: "login" });
   const [loginNotice, setLoginNotice] = useState<string | null>(null);
   const [restoringApproval, setRestoringApproval] = useState(true);
+  const stageRef = useRef<Stage>(stage);
+  stageRef.current = stage;
 
-  const onRejected = useCallback(() => setStage({ kind: "device-rejected" }), []);
-  const onCancelWaiting = useCallback(() => setStage({ kind: "login" }), []);
+  /** Exclusive transition — always replaces prior stage (no stacked cards). */
+  const setStage = useCallback((nextStage: Stage) => {
+    stageRef.current = nextStage;
+    setStageRaw(nextStage);
+  }, []);
+
+  const onRejected = useCallback(() => setStage({ kind: "device-rejected" }), [setStage]);
+  const onCancelWaiting = useCallback(() => setStage({ kind: "login" }), [setStage]);
 
   // Remount / confirm→app→login bounce: restore waiting from pending cookies.
+  // Blocks other stages until restore finishes so app-code never flashes under waiting.
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -98,7 +106,14 @@ function LoginRoute() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [setStage]);
+
+  const goDeviceApproval = useCallback(
+    (consent: DeviceApprovalPending, redirectTo: string) => {
+      setStage({ kind: "device-approval", consent, redirectTo });
+    },
+    [setStage],
+  );
 
   const kicker =
     stage.kind === "login"
@@ -134,7 +149,8 @@ function LoginRoute() {
     stage.kind === "qr" ||
     stage.kind === "app-code";
 
-  if (restoringApproval && stage.kind === "login") {
+  // While restoring, never mount login / app-code / QR — avoids stacked UIs.
+  if (restoringApproval) {
     return (
       <AuthShell kicker="Device approval" headline="Checking your sign-in…" footer={null}>
         <div className="flex justify-center py-12 text-sm text-muted-foreground">
@@ -142,6 +158,87 @@ function LoginRoute() {
         </div>
       </AuthShell>
     );
+  }
+
+  let card: ReactNode = null;
+  switch (stage.kind) {
+    case "login":
+      card = (
+        <LoginCard
+          next={next}
+          loginNotice={loginNotice}
+          onClearNotice={() => setLoginNotice(null)}
+          onForgotPassword={(initialEmail) => setStage({ kind: "forgot", initialEmail })}
+          onChooseQr={() => setStage({ kind: "qr" })}
+          onChooseAppCode={() => setStage({ kind: "app-code" })}
+          onTwoFactorRequired={(email, message) => setStage({ kind: "two-factor", email, message })}
+          onDeviceApprovalRequired={goDeviceApproval}
+        />
+      );
+      break;
+    case "forgot":
+      card = (
+        <ForgotPasswordCard
+          initialEmail={stage.initialEmail}
+          onBackToLogin={() => {
+            setLoginNotice(null);
+            setStage({ kind: "login" });
+          }}
+          onComplete={(message) => {
+            setLoginNotice(message);
+            setStage({ kind: "login" });
+          }}
+        />
+      );
+      break;
+    case "qr":
+      card = (
+        <QrLoginCard
+          next={next}
+          onBack={() => setStage({ kind: "login" })}
+          onRejected={() => setStage({ kind: "device-rejected" })}
+        />
+      );
+      break;
+    case "app-code":
+      card = (
+        <AppCodeLoginCard
+          next={next}
+          onBack={() => setStage({ kind: "login" })}
+          onDeviceApprovalRequired={goDeviceApproval}
+        />
+      );
+      break;
+    case "two-factor":
+      card = (
+        <TwoFactorCard
+          email={stage.email}
+          next={next}
+          onBack={() => setStage({ kind: "login" })}
+          onDeviceApprovalRequired={goDeviceApproval}
+        />
+      );
+      break;
+    case "device-approval":
+      card = (
+        <DeviceApprovalWaitingCard
+          key={stage.consent.alertId}
+          consent={stage.consent}
+          redirectTo={stage.redirectTo}
+          next={next}
+          onRejected={onRejected}
+          onCancel={onCancelWaiting}
+        />
+      );
+      break;
+    case "device-rejected":
+      card = (
+        <DeviceApprovalRejectedCard
+          onTryAgain={() => setStage({ kind: "login" })}
+          onReturnToSignIn={() => setStage({ kind: "login" })}
+        />
+      );
+      break;
   }
 
   return (
@@ -163,58 +260,7 @@ function LoginRoute() {
         ) : undefined
       }
     >
-      {stage.kind === "login" ? (
-        <LoginCard
-          next={next}
-          loginNotice={loginNotice}
-          onClearNotice={() => setLoginNotice(null)}
-          onForgotPassword={(initialEmail) => setStage({ kind: "forgot", initialEmail })}
-          onChooseQr={() => setStage({ kind: "qr" })}
-          onChooseAppCode={() => setStage({ kind: "app-code" })}
-          onTwoFactorRequired={(email, message) => setStage({ kind: "two-factor", email, message })}
-          onDeviceApprovalRequired={(consent, redirectTo) =>
-            setStage({ kind: "device-approval", consent, redirectTo })
-          }
-        />
-      ) : stage.kind === "forgot" ? (
-        <ForgotPasswordCard
-          initialEmail={stage.initialEmail}
-          onBackToLogin={() => {
-            setLoginNotice(null);
-            setStage({ kind: "login" });
-          }}
-          onComplete={(message) => {
-            setLoginNotice(message);
-            setStage({ kind: "login" });
-          }}
-        />
-      ) : stage.kind === "qr" ? (
-        <QrLoginCard next={next} onBack={() => setStage({ kind: "login" })} />
-      ) : stage.kind === "app-code" ? (
-        <AppCodeLoginCard next={next} onBack={() => setStage({ kind: "login" })} />
-      ) : stage.kind === "two-factor" ? (
-        <TwoFactorCard
-          email={stage.email}
-          next={next}
-          onBack={() => setStage({ kind: "login" })}
-          onDeviceApprovalRequired={(consent, redirectTo) =>
-            setStage({ kind: "device-approval", consent, redirectTo })
-          }
-        />
-      ) : stage.kind === "device-approval" ? (
-        <DeviceApprovalWaitingCard
-          consent={stage.consent}
-          redirectTo={stage.redirectTo}
-          next={next}
-          onRejected={onRejected}
-          onCancel={onCancelWaiting}
-        />
-      ) : (
-        <DeviceApprovalRejectedCard
-          onTryAgain={() => setStage({ kind: "login" })}
-          onReturnToSignIn={() => setStage({ kind: "login" })}
-        />
-      )}
+      {card}
     </AuthShell>
   );
 }
