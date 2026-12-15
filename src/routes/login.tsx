@@ -133,7 +133,7 @@ function LoginRoute() {
       : stage.kind === "forgot"
         ? "Recovery, the way it should be — private and effortless."
         : stage.kind === "qr"
-          ? "Scan once with a device you already trust."
+          ? "Scan once with a device you already trust — you're in."
           : stage.kind === "app-code"
             ? "A short code from your phone unlocks the web vault."
             : stage.kind === "device-approval"
