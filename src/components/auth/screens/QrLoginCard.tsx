@@ -15,7 +15,7 @@ interface QrLoginCardProps {
 const POLL_MS = 2000;
 
 /**
- * Web QR sign-in: show a scannable code; phone scan + It’s me finishes login.
+ * Web QR sign-in: show a scannable code; phone scan finishes login immediately.
  */
 export function QrLoginCard({ next, onBack, onRejected }: QrLoginCardProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
@@ -154,7 +154,7 @@ export function QrLoginCard({ next, onBack, onRejected }: QrLoginCardProps) {
       <Title
         eyebrow="QR code"
         title="Scan with NovaSafe"
-        sub="Open Manage Devices on your phone, tap Scan QR, then approve It’s me on the notification. No password needed."
+        sub="Open Manage Devices on your phone and tap Scan QR. Signing in finishes as soon as you scan — no password needed."
       />
 
       {error && <ErrorBanner message={error} />}
