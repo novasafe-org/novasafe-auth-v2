@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.19
+
+### Changed
+
+fix(auth): exclusive waiting screen vs app-code
+
 ## v1.1.18
 
 ### Changed
