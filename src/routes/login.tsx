@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { rejectAuthenticatedVisitors } from "@/lib/auth/guest-guard";
-import type { DeviceApprovalPending } from "@/lib/auth";
+import {
+  restorePendingDeviceApprovalAction,
+  type DeviceApprovalPending,
+} from "@/lib/auth";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginCard } from "@/components/auth/screens/LoginCard";
 import { ForgotPasswordCard } from "@/components/auth/screens/ForgotPasswordCard";
@@ -27,6 +30,8 @@ const loginSearchSchema = z.object({
 
 export const Route = createFileRoute("/login")({
   ssr: false,
+  // Guest-only: validates the real session cookie. A pending device-approval
+  // cookie alone must not redirect away from the waiting UI.
   beforeLoad: ({ search }) => rejectAuthenticatedVisitors(search.next),
   validateSearch: (search) => loginSearchSchema.parse(search),
   head: () => ({
@@ -56,6 +61,40 @@ function LoginRoute() {
   const { next } = Route.useSearch();
   const [stage, setStage] = useState<Stage>({ kind: "login" });
   const [loginNotice, setLoginNotice] = useState<string | null>(null);
+  const [restoringApproval, setRestoringApproval] = useState(true);
+
+  const onRejected = useCallback(() => setStage({ kind: "device-rejected" }), []);
+  const onCancelWaiting = useCallback(() => setStage({ kind: "login" }), []);
+
+  // Remount / confirm→app→login bounce: restore waiting from pending cookies.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const result = await restorePendingDeviceApprovalAction();
+        if (cancelled) return;
+        if (result.status === "waiting") {
+          setStage({
+            kind: "device-approval",
+            consent: result.consent,
+            redirectTo: result.redirectTo,
+          });
+        } else if (result.status === "confirmed") {
+          window.location.assign(result.redirectTo);
+          return;
+        } else if (result.status === "rejected") {
+          setStage({ kind: "device-rejected" });
+        }
+      } catch {
+        /* stay on login */
+      } finally {
+        if (!cancelled) setRestoringApproval(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const kicker =
     stage.kind === "login"
@@ -78,6 +117,16 @@ function LoginRoute() {
 
   const showSignupCta =
     stage.kind === "login" || stage.kind === "forgot" || stage.kind === "two-factor";
+
+  if (restoringApproval && stage.kind === "login") {
+    return (
+      <AuthShell kicker="Device approval" headline="Checking your sign-in…" footer={null}>
+        <div className="flex justify-center py-12 text-sm text-muted-foreground">
+          Restoring approval status…
+        </div>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell
@@ -135,8 +184,8 @@ function LoginRoute() {
           consent={stage.consent}
           redirectTo={stage.redirectTo}
           next={next}
-          onRejected={() => setStage({ kind: "device-rejected" })}
-          onCancel={() => setStage({ kind: "login" })}
+          onRejected={onRejected}
+          onCancel={onCancelWaiting}
         />
       ) : (
         <DeviceApprovalRejectedCard

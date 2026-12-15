@@ -19,11 +19,14 @@ import {
   messageForGoogleOtpRequired,
 } from "./google-login-messages";
 import {
-  clearPendingSessionCookie,
+  clearAllPendingApprovalCookies,
+  clearPendingApprovalMeta,
   clearSessionCookie,
   promotePendingSessionCookie,
+  readPendingApprovalMeta,
   readPendingSessionToken,
   readSessionToken,
+  writePendingApprovalMeta,
   writePendingSessionCookie,
   writeSessionCookie,
 } from "./session.server";
@@ -114,6 +117,16 @@ export type DeviceApprovalPollResult =
 
 export type DeviceApprovalCancelResult = { status: "ok" } | { status: "error"; message: string };
 
+export type RestorePendingDeviceApprovalResult =
+  | { status: "none" }
+  | {
+      status: "waiting";
+      consent: DeviceApprovalPending;
+      redirectTo: string;
+    }
+  | { status: "confirmed"; redirectTo: string }
+  | { status: "rejected" };
+
 function toDeviceApprovalPending(consent: PendingDeviceConsent): DeviceApprovalPending {
   return {
     alertId: consent.alertId,
@@ -148,15 +161,25 @@ function finalizeAuthenticatedLogin(
     // Do not grant dashboard access until mobile approves.
     clearSessionCookie();
     writePendingSessionCookie(token);
+    const consent = toDeviceApprovalPending(pending);
+    writePendingApprovalMeta({
+      alertId: consent.alertId,
+      deviceKey: consent.deviceKey,
+      deviceName: consent.deviceName,
+      platform: consent.platform,
+      fallback: consent.fallback ?? null,
+      otpDestinationHint: consent.otpDestinationHint ?? null,
+      redirectTo,
+    });
     return {
       status: "device-approval-required",
       user: response.user,
-      consent: toDeviceApprovalPending(pending),
+      consent,
       redirectTo,
     };
   }
 
-  clearPendingSessionCookie();
+  clearAllPendingApprovalCookies();
   writeSessionCookie(token);
   return {
     status: "ok",
@@ -351,6 +374,12 @@ export const redirectIfAuthenticatedAction = createServerFn({ method: "POST" })
       .parse(input ?? {}),
   )
   .handler(async ({ data }): Promise<{ redirectTo: string | null }> => {
+    // Pending device-approval cookies must not skip the waiting UI.
+    const pending = readPendingSessionToken();
+    if (pending && !readSessionToken()) {
+      return { redirectTo: null };
+    }
+
     const token = readSessionToken();
     if (!token) return { redirectTo: null };
 
@@ -367,7 +396,12 @@ export const redirectIfAuthenticatedAction = createServerFn({ method: "POST" })
         }
         return { redirectTo: buildAppUrl({ path: "/vault" }) };
       }
-    } catch {
+      // Stale / incomplete session — drop cookie so guest login can proceed.
+      clearSessionCookie();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        clearSessionCookie();
+      }
       /* treat as guest */
     }
 
@@ -388,7 +422,7 @@ export const logoutAction = createServerFn({ method: "POST" }).handler(
       return { status: "ok" };
     } finally {
       clearSessionCookie();
-      clearPendingSessionCookie();
+      clearAllPendingApprovalCookies();
     }
   },
 );
@@ -417,11 +451,23 @@ export const pollDeviceApprovalAction = createServerFn({ method: "POST" })
       const response = await settingsApi.getDeviceLoginAlertStatus(data.alertId, token);
       const status = String(response.status || "pending").toLowerCase();
 
+      // Only promote after an explicit confirm (It’s me / OTP). Never treat
+      // unknown / empty status as approved — that bypassed the login hold.
       if (status === "confirmed") {
-        promotePendingSessionCookie();
+        const meta = readPendingApprovalMeta();
+        const promoted = promotePendingSessionCookie();
+        if (!promoted) {
+          return {
+            status: "error",
+            message: "Approval session expired. Please sign in again.",
+          };
+        }
         return {
           status: "confirmed",
-          redirectTo: resolvePostAuthRedirect(data.next ?? null),
+          redirectTo:
+            resolvePostAuthRedirect(data.next ?? null) ||
+            meta?.redirectTo ||
+            buildAppUrl({ path: "/vault" }),
         };
       }
 
@@ -429,7 +475,7 @@ export const pollDeviceApprovalAction = createServerFn({ method: "POST" })
         try {
           await authApi.logout(token).catch(() => undefined);
         } finally {
-          clearPendingSessionCookie();
+          clearAllPendingApprovalCookies();
           clearSessionCookie();
         }
         return { status: "rejected" };
@@ -460,8 +506,78 @@ export const cancelDeviceApprovalAction = createServerFn({ method: "POST" }).han
       }
       return { status: "ok" };
     } finally {
-      clearPendingSessionCookie();
+      clearAllPendingApprovalCookies();
       clearSessionCookie();
+    }
+  },
+);
+
+/**
+ * After a remount or confirm→app→login bounce, restore the waiting UI from
+ * the pending-session + approval-meta cookies (or finish promote if already confirmed).
+ */
+export const restorePendingDeviceApprovalAction = createServerFn({ method: "POST" }).handler(
+  async (): Promise<RestorePendingDeviceApprovalResult> => {
+    const token = readPendingSessionToken();
+    const meta = readPendingApprovalMeta();
+
+    if (!token || !meta?.alertId) {
+      if (!token) clearPendingApprovalMeta();
+      return { status: "none" };
+    }
+
+    try {
+      const response = await settingsApi.getDeviceLoginAlertStatus(meta.alertId, token);
+      const status = String(response.status || "pending").toLowerCase();
+
+      if (status === "confirmed") {
+        const promoted = promotePendingSessionCookie();
+        if (!promoted) {
+          clearAllPendingApprovalCookies();
+          return { status: "none" };
+        }
+        return {
+          status: "confirmed",
+          redirectTo: meta.redirectTo || buildAppUrl({ path: "/vault" }),
+        };
+      }
+
+      if (status === "rejected") {
+        try {
+          await authApi.logout(token).catch(() => undefined);
+        } finally {
+          clearAllPendingApprovalCookies();
+          clearSessionCookie();
+        }
+        return { status: "rejected" };
+      }
+
+      return {
+        status: "waiting",
+        consent: {
+          alertId: meta.alertId,
+          deviceKey: meta.deviceKey,
+          deviceName: meta.deviceName,
+          platform: meta.platform,
+          fallback: (meta.fallback as "otp" | null | undefined) ?? null,
+          otpDestinationHint: meta.otpDestinationHint ?? null,
+        },
+        redirectTo: meta.redirectTo,
+      };
+    } catch {
+      // Keep cookies — transient errors should not drop the hold.
+      return {
+        status: "waiting",
+        consent: {
+          alertId: meta.alertId,
+          deviceKey: meta.deviceKey,
+          deviceName: meta.deviceName,
+          platform: meta.platform,
+          fallback: (meta.fallback as "otp" | null | undefined) ?? null,
+          otpDestinationHint: meta.otpDestinationHint ?? null,
+        },
+        redirectTo: meta.redirectTo,
+      };
     }
   },
 );

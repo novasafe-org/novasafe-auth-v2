@@ -17,12 +17,14 @@ export {
   logoutAction,
   pollDeviceApprovalAction,
   cancelDeviceApprovalAction,
+  restorePendingDeviceApprovalAction,
   type LoginResult,
   type GoogleLoginResult,
   type LogoutResult,
   type DeviceApprovalPending,
   type DeviceApprovalPollResult,
   type DeviceApprovalCancelResult,
+  type RestorePendingDeviceApprovalResult,
 } from "./server-actions";
 
 export {
