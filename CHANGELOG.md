@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.21
+
+### Changed
+
+Show Pro pricing and working legal pages on start.novasafe.io
+
 ## v1.1.20
 
 ### Changed
