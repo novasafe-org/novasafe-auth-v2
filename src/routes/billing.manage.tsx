@@ -51,19 +51,16 @@ function ManageBillingRoute() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { billingClient } = await import("@/lib/billing/client");
-      if (cancelled || redirectedRef.current) return;
-
-      if (!billingClient.isEnabled()) {
-        redirectedRef.current = true;
-        redirectToBillingWithPortalError(billingUrl);
-        return;
+      let outcome: { status: string; url?: string } = { status: "unavailable" };
+      try {
+        const { billingClient } = await import("@/lib/billing/client");
+        if (billingClient.isEnabled()) outcome = await billingClient.getManagementUrl(user.id);
+      } catch (err) {
+        console.error("[billing/manage] failed to open portal", err);
       }
-
-      const outcome = await billingClient.getManagementUrl(user.id);
       if (cancelled || redirectedRef.current) return;
 
-      if (outcome.status === "ready") {
+      if (outcome.status === "ready" && outcome.url) {
         redirectedRef.current = true;
         window.location.replace(outcome.url);
         return;

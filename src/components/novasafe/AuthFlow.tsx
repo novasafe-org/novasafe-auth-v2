@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { LegalLinks } from "@/components/auth/LegalLinks";
 import {
   ArrowLeft,
   ArrowRight,
@@ -147,17 +148,7 @@ export function AuthFlow() {
                 <FlowMap step={step} go={go} />
 
                 <div className="mt-8 flex items-center justify-center gap-4 text-[11px] text-muted-foreground">
-                  <a className="hover:text-foreground transition" href="#">
-                    Privacy
-                  </a>
-                  <span className="h-1 w-1 rounded-full bg-border" />
-                  <a className="hover:text-foreground transition" href="#">
-                    Terms
-                  </a>
-                  <span className="h-1 w-1 rounded-full bg-border" />
-                  <a className="hover:text-foreground transition" href="#">
-                    Status
-                  </a>
+                  <LegalLinks />
                 </div>
               </div>
             </div>

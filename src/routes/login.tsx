@@ -33,8 +33,8 @@ export const Route = createFileRoute("/login")({
   ssr: false,
   // Guest-only: validates the real session cookie. A pending device-approval
   // cookie alone must not redirect away from the waiting UI.
-  beforeLoad: ({ search }) => rejectAuthenticatedVisitors(search.next),
   validateSearch: (search) => loginSearchSchema.parse(search),
+  beforeLoad: ({ search }) => rejectAuthenticatedVisitors(search.next),
   head: () => ({
     meta: [
       { title: "Sign in — NovaSafe" },
@@ -245,7 +245,7 @@ function LoginRoute() {
     <AuthShell
       kicker={kicker}
       headline={headline}
-      footer={null}
+      showPricing
       topBarAction={
         showSignupCta ? (
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">

@@ -30,6 +30,8 @@ export {
   buildAppUrl,
   buildLandingUrl,
   resolvePostAuthRedirect,
+  resolveBillingReturn,
+  LEGAL_URLS,
   type Routes,
   type BuildOptions,
 } from "./routes.config";

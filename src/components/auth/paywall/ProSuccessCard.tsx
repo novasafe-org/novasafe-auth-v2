@@ -54,8 +54,8 @@ export function ProSuccessCard({
         )}
         <Highlight
           icon={<ShieldCheck className="h-4 w-4 text-success" />}
-          title="14-day money-back guarantee"
-          body="Not feeling it? Reply to your receipt and we'll refund you in full."
+          title="Secure billing by Paddle"
+          body="Your receipt is on its way to your inbox. Refunds follow our refund policy."
         />
       </div>
 

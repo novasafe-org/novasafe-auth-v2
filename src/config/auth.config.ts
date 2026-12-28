@@ -18,6 +18,8 @@ export const AUTH_PATH = {
   /** Legacy alias — redirects to `/pro`. */
   Upgrade: "/upgrade",
   BillingManage: "/billing/manage",
+  /** Return target after the hosted checkout on the landing domain. */
+  BillingComplete: "/billing/complete",
 } as const;
 
 export type AuthPath = (typeof AUTH_PATH)[keyof typeof AUTH_PATH];

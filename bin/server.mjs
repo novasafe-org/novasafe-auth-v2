@@ -63,7 +63,8 @@ async function maybeServeStaticAsset(request) {
   }
 
   try {
-    const body = request.method === "HEAD" ? null : await readFile(absolutePath);
+    const file = await readFile(absolutePath);
+    const body = request.method === "HEAD" ? null : file;
     const contentType = getContentType(absolutePath);
     const isHashedAsset = url.pathname.startsWith("/assets/");
     return new Response(body, {

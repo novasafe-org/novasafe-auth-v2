@@ -36,6 +36,8 @@
   --color-ring: var(--ring);
   --color-surface-1: var(--surface-1);
   --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
 }
 
 /* ============ LIGHT (default) ============ */
@@ -75,6 +77,8 @@
 
   --surface-1: oklch(0.985 0.003 250);
   --surface-2: oklch(0.97 0.006 250);
+  --ink: oklch(0.20 0.02 260);
+  --ink-soft: oklch(0.38 0.02 260);
 
   --gradient-primary: linear-gradient(180deg, oklch(0.62 0.18 252), oklch(0.52 0.20 258));
   --gradient-soft: linear-gradient(180deg, oklch(0.99 0.005 250), oklch(0.96 0.012 250));
@@ -124,6 +128,8 @@
 
   --surface-1: oklch(0.19 0.018 260);
   --surface-2: oklch(0.22 0.020 260);
+  --ink: oklch(0.96 0.005 250);
+  --ink-soft: oklch(0.78 0.015 250);
 
   --gradient-primary: linear-gradient(180deg, oklch(0.70 0.15 248), oklch(0.55 0.18 258));
   --gradient-soft: linear-gradient(180deg, oklch(0.22 0.02 260), oklch(0.19 0.018 260));
@@ -195,6 +201,61 @@
 
   .scrollbar-hide::-webkit-scrollbar { display:none; }
   .scrollbar-hide { scrollbar-width: none; }
+}
+
+/* Landing marketing surface — tokens and utilities copied from novasafe-landing-v2. */
+.ns-landing {
+  --radius: 0.875rem;
+  --background: hsl(220 30% 98.5%);
+  --foreground: hsl(222 47% 8%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(222 47% 8%);
+  --primary: hsl(222 89% 55%);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(220 20% 96%);
+  --secondary-foreground: hsl(222 47% 11%);
+  --muted: hsl(220 20% 95%);
+  --muted-foreground: hsl(220 12% 46%);
+  --border: hsl(220 18% 91%);
+  --surface-1: hsl(220 30% 99%);
+  --surface-2: hsl(220 25% 96.5%);
+  --ink: hsl(222 47% 8%);
+  --ink-soft: hsl(222 30% 22%);
+  --gradient-primary: linear-gradient(135deg, hsl(222 89% 55%), hsl(220 95% 65%));
+  --shadow-sm: 0 2px 8px -2px hsl(222 47% 8% / 0.06), 0 1px 2px hsl(222 47% 8% / 0.04);
+  --shadow-md: 0 8px 24px -8px hsl(222 47% 8% / 0.10), 0 2px 6px -2px hsl(222 47% 8% / 0.04);
+  --shadow-lg: 0 24px 48px -16px hsl(222 47% 8% / 0.14), 0 8px 16px -8px hsl(222 47% 8% / 0.06);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
+}
+
+.ns-landing .font-mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+.ns-landing .text-gradient-primary {
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.ns-landing .shadow-card {
+  box-shadow: var(--shadow-md), inset 0 1px 0 hsl(0 0% 100% / 0.6);
+}
+
+.ns-landing .container {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: 2rem;
+}
+
+@media (min-width: 1400px) {
+  .ns-landing .container {
+    max-width: 1400px;
+  }
 }
 
 @keyframes nv-fade-up { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }

@@ -23,9 +23,8 @@ import type { SubscriptionSnapshot } from "@/lib/billing";
  *                    with the FREE tier; we then move to `paywall`.
  *
  *   2. `paywall`  — `PaywallCard` lazy-loads the RC web SDK, displays plans,
- *                    runs `purchases.purchase()` against the user's RC AppUserId
- *                    (= our backend user id), and confirms entitlement via
- *                    `confirmProEntitlementAction`.
+ *                    and hands off to the hosted `/checkout` page. The result
+ *                    comes back on `/billing/complete`.
  *
  *                    Outcomes:
  *                      • active   → `pro-success`
@@ -52,7 +51,7 @@ export const Route = createFileRoute("/signup/pro")({
       {
         name: "description",
         content:
-          "Unlock unlimited credentials, sync everywhere, and breach monitoring. 14-day money-back guarantee.",
+          "Unlock unlimited credentials, sync everywhere, and breach monitoring. Cancel anytime.",
       },
     ],
   }),
@@ -89,6 +88,8 @@ function SignupProRoute() {
     <AuthShell
       kicker={kicker}
       headline={headline}
+      footer={stage.kind === "paywall" ? null : undefined}
+      showPricing={stage.kind === "form"}
       topBarAction={
         stage.kind === "form" ? (
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
@@ -111,6 +112,7 @@ function SignupProRoute() {
         {stage.kind === "paywall" && (
           <PaywallCard
             user={{ id: stage.signup.user.id, email: stage.signup.user.email }}
+            next={stage.signup.redirectTo}
             onComplete={(outcome) => handlePaywallOutcome(stage.signup, outcome)}
             onSkipToFree={() => {
               /* PaywallCard also fires onComplete with "skipped"; handled there. */

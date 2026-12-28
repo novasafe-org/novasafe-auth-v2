@@ -52,7 +52,8 @@ async function maybeServeStaticAsset(request) {
   }
 
   try {
-    const body = request.method === "HEAD" ? null : await readFile(absolutePath);
+    const file = await readFile(absolutePath);
+    const body = request.method === "HEAD" ? null : file;
     const contentType = getContentType(absolutePath);
     const isHashedAsset = url.pathname.startsWith("/assets/");
     return new Response(body, {
@@ -82,6 +83,11 @@ function eventToRequest(event) {
     }
   }
 
+  // Function URL payload 2.0 carries cookies outside `headers`.
+  if (Array.isArray(event.cookies) && event.cookies.length > 0) {
+    headers.set("cookie", event.cookies.join("; "));
+  }
+
   let body;
   if (event.body && method !== "GET" && method !== "HEAD") {
     body = event.isBase64Encoded ? Buffer.from(event.body, "base64") : event.body;
@@ -93,8 +99,9 @@ function eventToRequest(event) {
 async function responseToLambda(response) {
   const headers = {};
   response.headers.forEach((value, key) => {
-    headers[key] = value;
+    if (key !== "set-cookie") headers[key] = value;
   });
+  const cookies = response.headers.getSetCookie();
 
   const buffer = Buffer.from(await response.arrayBuffer());
   const isText =
@@ -106,6 +113,7 @@ async function responseToLambda(response) {
     return {
       statusCode: response.status,
       headers,
+      cookies,
       body: buffer.toString("utf8"),
       isBase64Encoded: false,
     };
@@ -114,6 +122,7 @@ async function responseToLambda(response) {
   return {
     statusCode: response.status,
     headers,
+    cookies,
     body: buffer.toString("base64"),
     isBase64Encoded: true,
   };
