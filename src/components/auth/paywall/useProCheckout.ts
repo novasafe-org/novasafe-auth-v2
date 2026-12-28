@@ -8,42 +8,54 @@ import {
   type PaywallPlan,
   type SubscriptionSnapshot,
 } from "@/lib/billing";
+import { goToCheckout, type CheckoutFlow } from "@/lib/billing/checkout-urls";
 
 export type ProCheckoutOutcome =
   | { status: "active"; subscription: SubscriptionSnapshot }
   | { status: "skipped"; reason: "user-chose-free" | "configuration-missing" }
   | { status: "failed"; message: string };
 
+export interface ProCheckoutOptions {
+  flow: CheckoutFlow;
+  next?: string;
+  initialCycle?: PaywallCycle;
+}
+
 type Stage =
   | { kind: "loading" }
   | { kind: "ready"; offerings: PaywallOfferings; cycle: PaywallCycle }
   | { kind: "purchasing"; offerings: PaywallOfferings; cycle: PaywallCycle }
-  | { kind: "confirming"; offerings: PaywallOfferings; cycle: PaywallCycle }
   | { kind: "configuration-missing" }
   | { kind: "fatal"; message: string };
 
-export function useProCheckout(user: { id: string; email: string }) {
+export function useProCheckout(user: { id: string; email: string }, options: ProCheckoutOptions) {
+  const { flow, next, initialCycle } = options;
   const [stage, setStage] = useState<Stage>({ kind: "loading" });
   const [error, setError] = useState<string | null>(null);
-  const [pendingNotice, setPendingNotice] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { billingClient } = await import("@/lib/billing/client");
-      if (cancelled) return;
-      if (!billingClient.isEnabled()) {
-        setStage({ kind: "configuration-missing" });
-        return;
-      }
       try {
+        const { billingClient } = await import("@/lib/billing/client");
+        if (cancelled) return;
+        if (!billingClient.isEnabled()) {
+          setStage({ kind: "configuration-missing" });
+          return;
+        }
         const offerings = await billingClient.loadOfferings(user.id);
         if (cancelled) return;
-        const initialCycle: PaywallCycle = offerings.yearly ? "yearly" : "monthly";
-        setStage({ kind: "ready", offerings, cycle: initialCycle });
+        const preferred = initialCycle ?? "yearly";
+        const cycle: PaywallCycle = pickPlan(offerings, preferred)
+          ? preferred
+          : preferred === "yearly"
+            ? "monthly"
+            : "yearly";
+        setStage({ kind: "ready", offerings, cycle });
       } catch (err) {
         if (cancelled) return;
-        console.error("[ProUpgradeCheckout] failed to load offerings", err);
+        console.error("[useProCheckout] failed to load offerings", err);
         setStage({
           kind: "fatal",
           message:
@@ -54,79 +66,44 @@ export function useProCheckout(user: { id: string; email: string }) {
     return () => {
       cancelled = true;
     };
-  }, [user.id]);
+  }, [user.id, initialCycle, attempt]);
+
+  // Returning with the browser back button restores this page from bfcache.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setStage((prev) => (prev.kind === "purchasing" ? { ...prev, kind: "ready" } : prev));
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   const setCycle = useCallback((cycle: PaywallCycle) => {
     setStage((prev) => (prev.kind === "ready" ? { ...prev, cycle } : prev));
   }, []);
 
-  const startPurchase = useCallback(
-    async (onComplete: (outcome: ProCheckoutOutcome) => void) => {
-      if (stage.kind !== "ready") return;
-      const { offerings, cycle } = stage;
-      const plan = pickPlan(offerings, cycle);
-      if (!plan) {
-        setError(`No ${cycle} package is available right now.`);
-        return;
-      }
-      setError(null);
-      setStage({ kind: "purchasing", offerings, cycle });
+  const reload = useCallback(() => {
+    setError(null);
+    setStage({ kind: "loading" });
+    setAttempt((n) => n + 1);
+  }, []);
 
-      const { billingClient } = await import("@/lib/billing/client");
-      const outcome = await billingClient.purchase({
-        appUserId: user.id,
-        customerEmail: user.email,
-        cycle,
-      });
+  const startPurchase = useCallback(() => {
+    if (stage.kind !== "ready") return;
+    const { offerings, cycle } = stage;
+    if (!pickPlan(offerings, cycle)) {
+      setError(`No ${cycle} plan is available right now.`);
+      return;
+    }
+    setError(null);
+    setStage({ kind: "purchasing", offerings, cycle });
+    goToCheckout({ cycle, flow, next });
+  }, [stage, flow, next]);
 
-      if (outcome.status === "cancelled") {
-        setStage({ kind: "ready", offerings, cycle });
-        return;
-      }
-      if (outcome.status === "error") {
-        setError(outcome.message);
-        setStage({ kind: "ready", offerings, cycle });
-        return;
-      }
-      if (outcome.status === "pending") {
-        setPendingNotice(outcome.message);
-      }
-
-      setStage({ kind: "confirming", offerings, cycle });
-      const confirmation = await confirmWithRetry();
-      if (confirmation.status === "active") {
-        onComplete({ status: "active", subscription: confirmation.subscription });
-        return;
-      }
-      if (confirmation.status === "pending") {
-        setPendingNotice(confirmation.message);
-        onComplete({ status: "active", subscription: confirmation.subscription });
-        return;
-      }
-      if (confirmation.status === "missing") {
-        onComplete({
-          status: "failed",
-          message:
-            "Your payment didn't go through. You can try again or continue with the free plan.",
-        });
-        return;
-      }
-      if (confirmation.status === "unauthorized") {
-        onComplete({
-          status: "failed",
-          message: "Your session expired. Please sign in again.",
-        });
-        return;
-      }
-      onComplete({ status: "failed", message: confirmation.message });
-    },
-    [stage, user.email, user.id],
-  );
-
-  const cycle = "cycle" in stage ? stage.cycle : "yearly";
+  const cycle = "cycle" in stage ? stage.cycle : (initialCycle ?? "yearly");
   const offerings = "offerings" in stage ? stage.offerings : null;
   const plan = offerings ? pickPlan(offerings, cycle) : null;
-  const purchasing = stage.kind === "purchasing" || stage.kind === "confirming";
+  const purchasing = stage.kind === "purchasing";
   const isReady = stage.kind === "ready" || purchasing;
 
   return {
@@ -135,12 +112,11 @@ export function useProCheckout(user: { id: string; email: string }) {
     offerings,
     plan,
     error,
-    pendingNotice,
     purchasing,
     isReady,
     setCycle,
     startPurchase,
-    setError,
+    reload,
   };
 }
 
@@ -158,13 +134,22 @@ export function computeYearlySavingsPercent(
   return Math.round((1 - yearly.amountMicros / monthlyAnnual) * 100);
 }
 
-async function confirmWithRetry(attempts = 4, delayMs = 800): Promise<ConfirmEntitlementResult> {
+/**
+ * The RevenueCat webhook usually fires within a few seconds of a successful
+ * Paddle charge. Retry the entitlement sync with a small back-off.
+ */
+export async function confirmWithRetry(
+  attempts = 5,
+  delayMs = 1000,
+): Promise<ConfirmEntitlementResult> {
   let last: ConfirmEntitlementResult | null = null;
   for (let i = 0; i < attempts; i++) {
-    const result = await confirmProEntitlementAction();
-    last = result;
-    if (result.status === "active" || result.status === "missing") return result;
-    if (result.status === "unauthorized" || result.status === "error") return result;
+    try {
+      last = await confirmProEntitlementAction();
+    } catch {
+      last = { status: "error", message: "Couldn't confirm your subscription." };
+    }
+    if (last.status === "active" || last.status === "unauthorized") return last;
     if (i < attempts - 1) await new Promise((res) => setTimeout(res, delayMs * (i + 1)));
   }
   return last ?? { status: "error", message: "Couldn't confirm payment." };

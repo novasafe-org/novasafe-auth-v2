@@ -21,6 +21,7 @@ import {
   resolvePricingRegion,
   resolvePurchaseLocale,
 } from "./locale-currency";
+import { CHECKOUT_ERROR_MESSAGES } from "./checkout-urls";
 import type { PaywallOfferings, PaywallPlan } from "./types";
 
 function assertBrowser(): void {
@@ -128,7 +129,7 @@ async function fetchCurrentOffering(
   };
 
   if (preferred) {
-    const localized = await load(preferred);
+    const localized = await load(preferred).catch(() => ({ offering: null, currency: preferred }));
     const returnedCurrency =
       localized.offering?.availablePackages[0]?.webBillingProduct?.price?.currency;
     if (localized.offering && returnedCurrency === preferred) {
@@ -181,6 +182,7 @@ export const billingClient = {
 
       const monthly = pickPlan(offering, "monthly");
       const yearly = pickPlan(offering, "yearly");
+      if (!monthly && !yearly) throw new Error("No offering packages are available.");
 
       return {
         offeringId: offering.identifier,
@@ -193,14 +195,7 @@ export const billingClient = {
       };
     } catch (err) {
       console.error("[billing] loadOfferings failed", err);
-      return {
-        offeringId: null,
-        monthly: null,
-        yearly: null,
-        packageIds: [],
-        currencyCode: resolveOfferingsCurrency(),
-        pricingRegion: resolvePricingRegion(),
-      };
+      throw err;
     }
   },
 
@@ -253,9 +248,10 @@ export const billingClient = {
       mod = await ensureConfigured(appUserId);
     } catch (err) {
       if (err instanceof BillingNotConfiguredError) {
-        return { status: "error", code: "configuration", message: err.message };
+        return { status: "error", code: "configuration", message: CHECKOUT_ERROR_MESSAGES.configuration };
       }
-      throw err;
+      console.error("[billing] SDK load failed", err);
+      return { status: "error", code: "network", message: CHECKOUT_ERROR_MESSAGES.network };
     }
     const purchases = mod.Purchases.getSharedInstance();
 
@@ -270,7 +266,7 @@ export const billingClient = {
         return {
           status: "error",
           code: "configuration",
-          message: `No ${cycle} package found in the current offering.`,
+          message: CHECKOUT_ERROR_MESSAGES.configuration,
         };
       }
     } catch (err) {
@@ -294,6 +290,7 @@ export const billingClient = {
       const purchaseParams: import("@revenuecat/purchases-js").PurchaseParams = {
         rcPackage,
         customerEmail: customerEmail.trim(),
+        skipSuccessPage: true,
       };
       if (htmlTarget && htmlTarget.isConnected && htmlTarget.clientHeight > 0) {
         purchaseParams.htmlTarget = htmlTarget;
@@ -327,7 +324,6 @@ function pickPlan(offering: RcOffering, cycle: BillingCycle): PaywallPlan | null
     periodLabel: cycle === "yearly" ? "/year" : "/month",
     effectiveMonthlyLabel:
       cycle === "yearly" ? (perMonthFromSdk ?? formatYearlyAsMonthly(price)) : undefined,
-    badge: cycle === "yearly" ? "Best value" : undefined,
   };
 }
 
@@ -369,73 +365,55 @@ function formatYearlyAsMonthly(
 
 function mapSdkError(mod: PurchasesModule, err: unknown): PurchaseOutcome {
   if (err instanceof mod.PurchasesError) {
-    const backendCode =
-      typeof (err as { backendErrorCode?: number }).backendErrorCode === "number"
-        ? (err as { backendErrorCode: number }).backendErrorCode
-        : undefined;
-
     if (err.errorCode === mod.ErrorCode.UserCancelledError) {
       return { status: "cancelled" };
     }
-    if (err.errorCode === mod.ErrorCode.PaymentPendingError) {
+    console.error("[billing] SDK error", err.errorCode, err.message, err.underlyingErrorMessage);
+
+    const detail = `${err.message} ${err.underlyingErrorMessage ?? ""}`;
+    // Paddle already took the payment; RevenueCat just hadn't settled the session yet.
+    if (
+      err.errorCode === mod.ErrorCode.PaymentPendingError ||
+      /Max attempts reached|Missing required fields in operation response/.test(detail)
+    ) {
       return {
         status: "pending",
         message: "Your payment is processing. We'll email you when it clears.",
       };
     }
     if (err.errorCode === mod.ErrorCode.NetworkError) {
-      return {
-        status: "error",
-        code: "network",
-        message: "Couldn't reach the payment processor. Check your connection and try again.",
-      };
+      return { status: "error", code: "network", message: CHECKOUT_ERROR_MESSAGES.network };
     }
     if (err.errorCode === mod.ErrorCode.ProductAlreadyPurchasedError) {
       return {
         status: "error",
         code: "already_purchased",
-        message: "You already have an active Pro subscription.",
-      };
-    }
-    if (err.errorCode === mod.ErrorCode.ConfigurationError) {
-      return {
-        status: "error",
-        code: "configuration",
-        message: err.message || "Pro signup is misconfigured. Please try again later.",
+        message: CHECKOUT_ERROR_MESSAGES.already_purchased,
       };
     }
     if (
-      backendCode === 7878 ||
+      err.errorCode === mod.ErrorCode.ConfigurationError ||
       err.errorCode === mod.ErrorCode.ProductNotAvailableForPurchaseError
     ) {
       return {
         status: "error",
-        code: "payment_failed",
-        message:
-          "Paddle checkout could not start (RevenueCat 7878). In Paddle: approve payment domains pay.rev.cat and start.novasafe.io, set default payment link to https://pay.rev.cat, and ensure the RevenueCat API key has Client-side tokens (Write) and Transactions (Write). Then reconnect in RevenueCat → Web → NovaSafe (Paddle).",
-      };
-    }
-    if (err.errorCode === mod.ErrorCode.PurchaseInvalidError) {
-      return {
-        status: "error",
-        code: "payment_failed",
-        message:
-          "Checkout couldn't start. Refresh the page and try again. If this keeps happening, contact support@novasafe.app.",
+        code: "configuration",
+        message: CHECKOUT_ERROR_MESSAGES.configuration,
       };
     }
     return {
       status: "error",
       code: "payment_failed",
-      message: err.message || "Payment couldn't be completed.",
+      message: CHECKOUT_ERROR_MESSAGES.payment_failed,
     };
   }
+  console.error("[billing] unexpected SDK error", err);
   if (err instanceof Error && err.message.includes("No offering")) {
     return {
       status: "error",
       code: "configuration",
-      message: err.message,
+      message: CHECKOUT_ERROR_MESSAGES.configuration,
     };
   }
-  console.error("[billing] unexpected SDK error", err);
-  return { status: "error", code: "unknown", message: "Something went wrong. Try again." };
+  return { status: "error", code: "unknown", message: CHECKOUT_ERROR_MESSAGES.unknown };
 }

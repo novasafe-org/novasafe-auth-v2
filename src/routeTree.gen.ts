@@ -12,12 +12,18 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as UpgradeRouteImport } from './routes/upgrade'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as ProRouteImport } from './routes/pro'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SignupIndexRouteImport } from './routes/signup.index'
 import { Route as SignupProRouteImport } from './routes/signup.pro'
+import { Route as LegalTermsRouteImport } from './routes/legal.terms'
+import { Route as LegalRefundsRouteImport } from './routes/legal.refunds'
+import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
 import { Route as ConnectExtensionRouteImport } from './routes/connect.extension'
 import { Route as BillingManageRouteImport } from './routes/billing.manage'
+import { Route as BillingCompleteRouteImport } from './routes/billing.complete'
 import { Route as ConnectExtensionIndexRouteImport } from './routes/connect.extension.index'
 import { Route as ConnectExtensionSuccessRouteImport } from './routes/connect.extension.success'
 import { Route as ConnectExtensionFailureRouteImport } from './routes/connect.extension.failure'
@@ -37,9 +43,19 @@ const ProRoute = ProRouteImport.update({
   path: '/pro',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -57,6 +73,21 @@ const SignupProRoute = SignupProRouteImport.update({
   path: '/pro',
   getParentRoute: () => SignupRoute,
 } as any)
+const LegalTermsRoute = LegalTermsRouteImport.update({
+  id: '/legal/terms',
+  path: '/legal/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalRefundsRoute = LegalRefundsRouteImport.update({
+  id: '/legal/refunds',
+  path: '/legal/refunds',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalPrivacyRoute = LegalPrivacyRouteImport.update({
+  id: '/legal/privacy',
+  path: '/legal/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConnectExtensionRoute = ConnectExtensionRouteImport.update({
   id: '/connect/extension',
   path: '/connect/extension',
@@ -65,6 +96,11 @@ const ConnectExtensionRoute = ConnectExtensionRouteImport.update({
 const BillingManageRoute = BillingManageRouteImport.update({
   id: '/billing/manage',
   path: '/billing/manage',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BillingCompleteRoute = BillingCompleteRouteImport.update({
+  id: '/billing/complete',
+  path: '/billing/complete',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConnectExtensionIndexRoute = ConnectExtensionIndexRouteImport.update({
@@ -85,12 +121,18 @@ const ConnectExtensionFailureRoute = ConnectExtensionFailureRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/checkout': typeof CheckoutRoute
   '/login': typeof LoginRoute
+  '/pricing': typeof PricingRoute
   '/pro': typeof ProRoute
   '/signup': typeof SignupRouteWithChildren
   '/upgrade': typeof UpgradeRoute
+  '/billing/complete': typeof BillingCompleteRoute
   '/billing/manage': typeof BillingManageRoute
   '/connect/extension': typeof ConnectExtensionRouteWithChildren
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/refunds': typeof LegalRefundsRoute
+  '/legal/terms': typeof LegalTermsRoute
   '/signup/pro': typeof SignupProRoute
   '/signup/': typeof SignupIndexRoute
   '/connect/extension/failure': typeof ConnectExtensionFailureRoute
@@ -99,10 +141,16 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/checkout': typeof CheckoutRoute
   '/login': typeof LoginRoute
+  '/pricing': typeof PricingRoute
   '/pro': typeof ProRoute
   '/upgrade': typeof UpgradeRoute
+  '/billing/complete': typeof BillingCompleteRoute
   '/billing/manage': typeof BillingManageRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/refunds': typeof LegalRefundsRoute
+  '/legal/terms': typeof LegalTermsRoute
   '/signup/pro': typeof SignupProRoute
   '/signup': typeof SignupIndexRoute
   '/connect/extension/failure': typeof ConnectExtensionFailureRoute
@@ -112,12 +160,18 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/checkout': typeof CheckoutRoute
   '/login': typeof LoginRoute
+  '/pricing': typeof PricingRoute
   '/pro': typeof ProRoute
   '/signup': typeof SignupRouteWithChildren
   '/upgrade': typeof UpgradeRoute
+  '/billing/complete': typeof BillingCompleteRoute
   '/billing/manage': typeof BillingManageRoute
   '/connect/extension': typeof ConnectExtensionRouteWithChildren
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/refunds': typeof LegalRefundsRoute
+  '/legal/terms': typeof LegalTermsRoute
   '/signup/pro': typeof SignupProRoute
   '/signup/': typeof SignupIndexRoute
   '/connect/extension/failure': typeof ConnectExtensionFailureRoute
@@ -128,12 +182,18 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/checkout'
     | '/login'
+    | '/pricing'
     | '/pro'
     | '/signup'
     | '/upgrade'
+    | '/billing/complete'
     | '/billing/manage'
     | '/connect/extension'
+    | '/legal/privacy'
+    | '/legal/refunds'
+    | '/legal/terms'
     | '/signup/pro'
     | '/signup/'
     | '/connect/extension/failure'
@@ -142,10 +202,16 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/checkout'
     | '/login'
+    | '/pricing'
     | '/pro'
     | '/upgrade'
+    | '/billing/complete'
     | '/billing/manage'
+    | '/legal/privacy'
+    | '/legal/refunds'
+    | '/legal/terms'
     | '/signup/pro'
     | '/signup'
     | '/connect/extension/failure'
@@ -154,12 +220,18 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/checkout'
     | '/login'
+    | '/pricing'
     | '/pro'
     | '/signup'
     | '/upgrade'
+    | '/billing/complete'
     | '/billing/manage'
     | '/connect/extension'
+    | '/legal/privacy'
+    | '/legal/refunds'
+    | '/legal/terms'
     | '/signup/pro'
     | '/signup/'
     | '/connect/extension/failure'
@@ -169,12 +241,18 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CheckoutRoute: typeof CheckoutRoute
   LoginRoute: typeof LoginRoute
+  PricingRoute: typeof PricingRoute
   ProRoute: typeof ProRoute
   SignupRoute: typeof SignupRouteWithChildren
   UpgradeRoute: typeof UpgradeRoute
+  BillingCompleteRoute: typeof BillingCompleteRoute
   BillingManageRoute: typeof BillingManageRoute
   ConnectExtensionRoute: typeof ConnectExtensionRouteWithChildren
+  LegalPrivacyRoute: typeof LegalPrivacyRoute
+  LegalRefundsRoute: typeof LegalRefundsRoute
+  LegalTermsRoute: typeof LegalTermsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -200,11 +278,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -228,6 +320,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupProRouteImport
       parentRoute: typeof SignupRoute
     }
+    '/legal/terms': {
+      id: '/legal/terms'
+      path: '/legal/terms'
+      fullPath: '/legal/terms'
+      preLoaderRoute: typeof LegalTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/refunds': {
+      id: '/legal/refunds'
+      path: '/legal/refunds'
+      fullPath: '/legal/refunds'
+      preLoaderRoute: typeof LegalRefundsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/privacy': {
+      id: '/legal/privacy'
+      path: '/legal/privacy'
+      fullPath: '/legal/privacy'
+      preLoaderRoute: typeof LegalPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/connect/extension': {
       id: '/connect/extension'
       path: '/connect/extension'
@@ -240,6 +353,13 @@ declare module '@tanstack/react-router' {
       path: '/billing/manage'
       fullPath: '/billing/manage'
       preLoaderRoute: typeof BillingManageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/billing/complete': {
+      id: '/billing/complete'
+      path: '/billing/complete'
+      fullPath: '/billing/complete'
+      preLoaderRoute: typeof BillingCompleteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/connect/extension/': {
@@ -296,12 +416,18 @@ const ConnectExtensionRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CheckoutRoute: CheckoutRoute,
   LoginRoute: LoginRoute,
+  PricingRoute: PricingRoute,
   ProRoute: ProRoute,
   SignupRoute: SignupRouteWithChildren,
   UpgradeRoute: UpgradeRoute,
+  BillingCompleteRoute: BillingCompleteRoute,
   BillingManageRoute: BillingManageRoute,
   ConnectExtensionRoute: ConnectExtensionRouteWithChildren,
+  LegalPrivacyRoute: LegalPrivacyRoute,
+  LegalRefundsRoute: LegalRefundsRoute,
+  LegalTermsRoute: LegalTermsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

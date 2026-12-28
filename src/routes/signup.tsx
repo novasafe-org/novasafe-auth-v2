@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 import { rejectAuthenticatedVisitors } from "@/lib/auth/guest-guard";
+import { AUTH_PATH, buildProUrl } from "@/config";
 
 /**
  * `/signup` parent layout.
@@ -18,7 +19,19 @@ import { rejectAuthenticatedVisitors } from "@/lib/auth/guest-guard";
 
 export const Route = createFileRoute("/signup")({
   ssr: false,
-  beforeLoad: () => rejectAuthenticatedVisitors(),
+  beforeLoad: ({ location }) => {
+    // Signed-in visitors choosing Pro on the pricing page go straight to upgrade.
+    if (location.pathname === AUTH_PATH.SignupPro || location.pathname === `${AUTH_PATH.SignupPro}/`) {
+      const search = location.search as { next?: unknown; ref?: unknown };
+      return rejectAuthenticatedVisitors(
+        buildProUrl({
+          next: typeof search.next === "string" ? search.next : undefined,
+          ref: typeof search.ref === "string" ? search.ref.slice(0, 64) : undefined,
+        }),
+      );
+    }
+    return rejectAuthenticatedVisitors();
+  },
   component: SignupLayoutRoute,
 });
 

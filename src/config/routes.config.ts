@@ -90,6 +90,41 @@ export function buildLandingUrl(options?: BuildOptions): string {
   return url.toString();
 }
 
+const BILLING_RETURN_PATHS: ReadonlySet<string> = new Set([
+  AUTH_PATH.Pro,
+  AUTH_PATH.Upgrade,
+  AUTH_PATH.BillingManage,
+  AUTH_PATH.BillingComplete,
+]);
+
+/**
+ * Resolve where a billing screen returns to. Only app URLs are accepted so a
+ * billing screen can never loop back into another auth screen.
+ */
+export function resolveBillingReturn(
+  nextRaw: string | null | undefined,
+  fallbackPath = "/account/billing",
+): string {
+  if (nextRaw) {
+    try {
+      const candidate = new URL(nextRaw);
+      if (candidate.origin === new URL(appConfig.urls.app).origin) return candidate.toString();
+    } catch {
+      /* fall through */
+    }
+  }
+  return buildAppUrl({ path: fallbackPath });
+}
+
+/** Public legal pages served on this auth origin so reviewers can open them without leaving the domain. */
+export const LEGAL_URLS = Object.freeze({
+  privacy: "/legal/privacy",
+  terms: "/legal/terms",
+  refunds: "/legal/refunds",
+  pricing: "/pricing",
+  status: buildLandingUrl({ path: "/status" }),
+});
+
 /**
  * Resolve the post-auth redirect target.
  *
@@ -106,6 +141,11 @@ export function resolvePostAuthRedirect(nextRaw: string | null | undefined): str
     const authTarget = new URL(appConfig.urls.auth);
 
     if (candidate.origin === appTarget.origin) {
+      return candidate.toString();
+    }
+
+    // Billing screens on this auth project must survive the login hop.
+    if (candidate.origin === authTarget.origin && BILLING_RETURN_PATHS.has(candidate.pathname)) {
       return candidate.toString();
     }
 

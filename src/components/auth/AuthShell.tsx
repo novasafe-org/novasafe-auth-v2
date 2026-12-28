@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { EditorialPanel, NovaLogo, ThemeToggle } from "@/components/novasafe/visuals";
+import { AuthPricingSection } from "@/components/pricing/AuthPricingSection";
+import { LegalLinks } from "./LegalLinks";
 
 /**
  * Full-page layout used by every auth route.
@@ -18,15 +20,17 @@ export interface AuthShellProps {
   children: ReactNode;
   /** Optional content rendered on the top-right of the right column. */
   topBarAction?: ReactNode;
-  /** Footer links (defaults to Privacy · Terms · Status). */
+  /** Footer links (defaults to Privacy · Terms · Refund policy). */
   footer?: ReactNode;
+  /** Show the landing-styled pricing section under the auth screen. */
+  showPricing?: boolean;
 }
 
-export function AuthShell({ kicker, headline, children, topBarAction, footer }: AuthShellProps) {
+export function AuthShell({ kicker, headline, children, topBarAction, footer, showPricing }: AuthShellProps) {
   return (
     <div className="min-h-screen w-full bg-background">
       <div className="w-full p-3 md:p-5 lg:p-6">
-        <div className="grid lg:grid-cols-[minmax(0,8fr)_minmax(0,12fr)] gap-5 h-[calc(100vh-1.5rem)] md:h-[calc(100vh-2.5rem)] lg:h-[calc(100vh-3rem)]">
+        <div className="grid lg:grid-cols-[minmax(0,8fr)_minmax(0,12fr)] gap-5 min-h-[calc(100vh-1.5rem)] md:min-h-[calc(100vh-2.5rem)] lg:h-[calc(100vh-3rem)]">
           <div className="hidden lg:block min-w-0">
             <EditorialPanel kicker={kicker} headline={headline} />
           </div>
@@ -48,21 +52,7 @@ export function AuthShell({ kicker, headline, children, topBarAction, footer }: 
 
                 {footer !== null && (
                 <div className="mt-8 flex items-center justify-center gap-4 text-[11px] text-muted-foreground">
-                  {footer ?? (
-                    <>
-                      <a className="hover:text-foreground transition" href="#" rel="noopener">
-                        Privacy
-                      </a>
-                      <span className="h-1 w-1 rounded-full bg-border" />
-                      <a className="hover:text-foreground transition" href="#" rel="noopener">
-                        Terms
-                      </a>
-                      <span className="h-1 w-1 rounded-full bg-border" />
-                      <a className="hover:text-foreground transition" href="#" rel="noopener">
-                        Status
-                      </a>
-                    </>
-                  )}
+                  {footer ?? <LegalLinks />}
                 </div>
                 )}
               </div>
@@ -70,6 +60,7 @@ export function AuthShell({ kicker, headline, children, topBarAction, footer }: 
           </div>
         </div>
       </div>
+      {showPricing ? <AuthPricingSection /> : null}
     </div>
   );
 }

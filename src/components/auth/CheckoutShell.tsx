@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 
 import { NovaLogo, ThemeToggle } from "@/components/novasafe/visuals";
+import { CHECKOUT_LEGAL_LINKS, LegalLinks } from "./LegalLinks";
 
 /**
  * Checkout layout for authenticated upgrade flows (`/pro`).
@@ -39,6 +40,10 @@ export function CheckoutShell({
         <main className="flex-1 pb-10">
           <div className="w-full anim-fade-up">{children}</div>
         </main>
+
+        <footer className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-muted-foreground">
+          <LegalLinks links={CHECKOUT_LEGAL_LINKS} />
+        </footer>
       </div>
     </div>
   );

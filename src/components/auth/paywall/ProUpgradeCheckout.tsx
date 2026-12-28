@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, Lock, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Lock, ShieldCheck } from "lucide-react";
 
 import { ErrorBanner, PrimaryButton } from "@/components/auth/primitives";
 import type { PaywallCycle, PaywallPlan } from "@/lib/billing";
@@ -25,6 +25,8 @@ interface ProUpgradeCheckoutProps {
   onComplete: (outcome: ProCheckoutOutcome) => void;
   onSkip: () => void;
   skipLabel?: string;
+  next?: string;
+  initialCycle?: PaywallCycle;
 }
 
 export function ProUpgradeCheckout({
@@ -32,6 +34,8 @@ export function ProUpgradeCheckout({
   onComplete,
   onSkip,
   skipLabel = "Return to billing",
+  next,
+  initialCycle,
 }: ProUpgradeCheckoutProps) {
   const {
     stage,
@@ -39,20 +43,19 @@ export function ProUpgradeCheckout({
     offerings,
     plan,
     error,
-    pendingNotice,
     purchasing,
     isReady,
     setCycle,
     startPurchase,
-  } = useProCheckout(user);
+    reload,
+  } = useProCheckout(user, { flow: "upgrade", next, initialCycle });
 
   if (stage.kind === "configuration-missing") {
     return (
       <div className="rounded-2xl border border-border bg-card p-6 space-y-4">
-        <h1 className="text-xl font-semibold">Web billing isn't configured yet</h1>
+        <h1 className="text-xl font-semibold">Pro checkout is unavailable</h1>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          Set VITE_REVENUECAT_PUBLIC_API_KEY_WEB in the server .env
-          (/opt/novasafe-deployment/platform/auth/.env), then restart the auth container.
+          We can't start a Pro subscription right now. Please try again later.
         </p>
         <PrimaryButton type="button" onClick={() => onComplete({ status: "skipped", reason: "configuration-missing" })}>
           Return to billing <ArrowRight className="h-4 w-4" />
@@ -66,6 +69,9 @@ export function ProUpgradeCheckout({
       <div className="rounded-2xl border border-border bg-card p-6 space-y-4">
         <h1 className="text-xl font-semibold">Couldn't reach the payment service</h1>
         <p className="text-sm text-muted-foreground">{stage.message}</p>
+        <PrimaryButton type="button" onClick={reload}>
+          Try again
+        </PrimaryButton>
         <button
           type="button"
           onClick={onSkip}
@@ -80,9 +86,6 @@ export function ProUpgradeCheckout({
   const monthlyPlan = offerings?.monthly ?? null;
   const yearlyPlan = offerings?.yearly ?? null;
   const savingsPercent = computeYearlySavingsPercent(monthlyPlan, yearlyPlan);
-  const showIndiaUsdNote =
-    offerings?.pricingRegion === "IN" &&
-    (plan?.currencyCode === "USD" || offerings?.currencyCode === "USD");
   const loading = stage.kind === "loading";
 
   return (
@@ -125,7 +128,7 @@ export function ProUpgradeCheckout({
                 badge={
                   savingsPercent && savingsPercent > 0
                     ? `Save ${savingsPercent}%`
-                    : yearlyPlan?.badge
+                    : undefined
                 }
                 selected={cycle === "yearly"}
                 disabled={!yearlyPlan || purchasing || loading}
@@ -183,37 +186,22 @@ export function ProUpgradeCheckout({
               ) : null}
             </dl>
 
-            {showIndiaUsdNote ? (
-              <p className="text-[11px] text-muted-foreground leading-relaxed rounded-lg border border-border bg-secondary/60 px-3 py-2">
-                INR pricing is not yet published in RevenueCat/Paddle for this plan. Checkout will
-                bill in {plan?.currencyCode ?? "USD"} until regional prices are configured.
-              </p>
-            ) : null}
-
-            <ul className="space-y-2 text-[12px] text-muted-foreground border-t border-border pt-4">
+                        <ul className="space-y-2 text-[12px] text-muted-foreground border-t border-border pt-4">
               <TrustLine icon={<ShieldCheck className="h-3.5 w-3.5 text-success" />} text="Secure payments by Paddle" />
               <TrustLine icon={<Lock className="h-3.5 w-3.5 text-primary" />} text="Powered by RevenueCat" />
               <TrustLine icon={<Check className="h-3.5 w-3.5 text-success" />} text="Cancel anytime" />
-              <TrustLine icon={<Check className="h-3.5 w-3.5 text-success" />} text="14-day money-back guarantee" />
+              <TrustLine icon={<Check className="h-3.5 w-3.5 text-success" />} text="Refunds per our refund policy" />
             </ul>
 
             {error ? <ErrorBanner message={error} /> : null}
-            {pendingNotice && !error ? (
-              <div className="rounded-xl border border-primary/30 bg-primary-soft/40 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-foreground inline-flex items-start gap-2 w-full">
-                <Sparkles className="h-3.5 w-3.5 text-primary mt-0.5 shrink-0" />
-                {pendingNotice}
-              </div>
-            ) : null}
-
+            
             <PrimaryButton
               type="button"
-              onClick={() => void startPurchase(onComplete)}
+              onClick={startPurchase}
               loading={purchasing}
               disabled={!plan || !isReady || purchasing || loading}
             >
-              {stage.kind === "confirming" ? (
-                "Confirming your subscription…"
-              ) : stage.kind === "purchasing" ? (
+              {stage.kind === "purchasing" ? (
                 "Opening secure checkout…"
               ) : (
                 <>

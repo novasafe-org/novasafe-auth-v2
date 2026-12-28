@@ -1,5 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 
+import { resolveBillingReturn } from "@/config";
+import { hasActivePro, loadCheckoutSession } from "./checkout-session.server";
 import { ApiError, subscriptionsApi } from "@/lib/api";
 import { readSessionToken } from "@/lib/auth/session.server";
 import type { SubscriptionSnapshot, SubscriptionTier } from "./types";
@@ -105,6 +108,57 @@ export const confirmProEntitlementAction = createServerFn({ method: "POST" }).ha
     } catch (err) {
       return genericError(err, "Couldn't confirm your subscription. Try again in a moment.");
     }
+  },
+);
+
+export type CheckoutReturnSessionResult =
+  | { status: "ready"; user: { id: string; email: string; name?: string }; returnTo: string }
+  | { status: "unauthorized" }
+  | { status: "error" };
+
+/**
+ * Session for `/billing/complete`. Unlike the upgrade gate this keeps users
+ * who are already Pro, because they just paid.
+ */
+export const loadCheckoutReturnSessionAction = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        next: z.string().url().optional().nullable(),
+        flow: z.enum(["signup", "upgrade"]),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }): Promise<CheckoutReturnSessionResult> => {
+    const session = await loadCheckoutSession();
+    if (session.status !== "ready") return session;
+    const { id, email, name } = session.user;
+    return {
+      status: "ready",
+      user: { id, email, name },
+      returnTo: resolveBillingReturn(data.next, data.flow === "signup" ? "/" : "/account/billing"),
+    };
+  });
+
+export type CheckoutStartSessionResult =
+  | { status: "ready"; user: { id: string; email: string } }
+  | { status: "already-pro" }
+  | { status: "unauthorized" }
+  | { status: "error" };
+
+/** Session for `/checkout`. Refuses to open payment for an active Pro user. */
+export const loadCheckoutStartSessionAction = createServerFn({ method: "POST" }).handler(
+  async (): Promise<CheckoutStartSessionResult> => {
+    const session = await loadCheckoutSession();
+    if (session.status !== "ready") return session;
+    try {
+      if (await hasActivePro(session.token)) return { status: "already-pro" };
+    } catch (err) {
+      console.error("[billing] checkout subscription lookup failed", err);
+      return { status: "error" };
+    }
+    const { id, email } = session.user;
+    return { status: "ready", user: { id, email } };
   },
 );
 

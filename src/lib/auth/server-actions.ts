@@ -10,7 +10,7 @@ import {
   type LoginResponse,
   type PendingDeviceConsent,
 } from "@/lib/api";
-import { buildAppUrl, resolvePostAuthRedirect } from "@/config";
+import { buildAppUrl, resolveBillingReturn, resolvePostAuthRedirect } from "@/config";
 import { parseActionInput } from "./action-errors";
 import {
   GOOGLE_LOGIN_ACCOUNT_NOT_READY_MESSAGE,
@@ -460,10 +460,7 @@ export const pollDeviceApprovalAction = createServerFn({ method: "POST" })
       // unknown / empty status as approved — that bypassed the login hold.
       if (status === "confirmed" || status === "approved") {
         const meta = readPendingApprovalMeta();
-        const redirectTo =
-          resolvePostAuthRedirect(data.next ?? null) ||
-          meta?.redirectTo ||
-          buildAppUrl({ path: "/vault" });
+        const redirectTo = resolvePostAuthRedirect(data.next ?? meta?.redirectTo ?? null);
         const promoted = promotePendingSessionCookie();
         if (!promoted) {
           // Pending cookie already cleared / promoted — still finish login if we have a token.
@@ -520,10 +517,7 @@ export const verifyDeviceApprovalOtpAction = createServerFn({ method: "POST" })
       const status = String(response.status || "").toLowerCase();
       if (response.success && (status === "confirmed" || status === "approved" || !status)) {
         const meta = readPendingApprovalMeta();
-        const redirectTo =
-          resolvePostAuthRedirect(data.next ?? null) ||
-          meta?.redirectTo ||
-          buildAppUrl({ path: "/vault" });
+        const redirectTo = resolvePostAuthRedirect(data.next ?? meta?.redirectTo ?? null);
         const promoted = promotePendingSessionCookie();
         if (!promoted) {
           writeSessionCookie(token);
@@ -886,14 +880,14 @@ export const loadUpgradeSessionAction = createServerFn({ method: "POST" })
       if (state.data.isPro && state.data.isActive) {
         return {
           status: "already-pro",
-          redirectTo: resolvePostAuthRedirect(data.next) || buildAppUrl({ path: "/account/billing" }),
+          redirectTo: resolveBillingReturn(data.next),
         };
       }
 
       return {
         status: "ready",
         user: session.user,
-        returnTo: resolvePostAuthRedirect(data.next) || buildAppUrl({ path: "/account/billing" }),
+        returnTo: resolveBillingReturn(data.next),
       };
     } catch {
       return { status: "unauthorized" };
@@ -936,8 +930,7 @@ export const loadManageBillingSessionAction = createServerFn({ method: "POST" })
         sub.subscriptionStatus === "cancelled" ||
         sub.subscriptionStatus === "billing_issue" ||
         sub.subscriptionStatus === "grace_period";
-      const returnTo =
-        resolvePostAuthRedirect(data.next) || buildAppUrl({ path: "/account/billing" });
+      const returnTo = resolveBillingReturn(data.next);
 
       if (!hasProAccess && !hasPurchases) {
         return { status: "no-subscription", redirectTo: returnTo };

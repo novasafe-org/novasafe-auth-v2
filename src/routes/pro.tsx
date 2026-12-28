@@ -74,6 +74,7 @@ function ProCheckoutRoute() {
       {stage.kind === "paywall" && (
         <ProUpgradeCheckout
           user={{ id: user.id, email: user.email }}
+          next={returnTo}
           skipLabel="Return to billing"
           onComplete={handlePaywallOutcome}
           onSkip={() => window.location.assign(returnTo)}
