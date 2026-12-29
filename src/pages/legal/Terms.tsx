@@ -13,7 +13,7 @@ export default function TermsPage() {
           title: "The service",
           body: (
             <>
-              <P>NovaSafe provides encrypted vaults for credentials, passkeys, secure notes, and related sensitive data, together with the mobile, browser, and web applications used to access them (the "Service"). NovaSafe is operated by NovaSafe Technologies, Inc. ("NovaSafe", "we", "us").</P>
+              <P>NovaSafe provides encrypted vaults for credentials, passkeys, secure notes, and related sensitive data, together with the mobile, browser, and web applications used to access them (the "Service"). The Service is provided by NovaSafe, operated by Pavankumar Tidke ("NovaSafe", "we", "us").</P>
               <P>
                 The Service is provided on a subscription basis. The features included in each plan, and the price for each plan, are described at{" "}
                 <a href="/pricing" className="text-primary hover:underline">
