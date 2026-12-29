@@ -8,6 +8,7 @@ import {
   verifyDeviceApprovalOtpAction,
   type DeviceApprovalPending,
 } from "@/lib/auth";
+import { assignAuthRedirect } from "@/lib/auth/assign-redirect";
 import { OtpInput } from "@/components/auth/OtpInput";
 import { GhostButton, PrimaryButton, Section } from "@/components/auth/primitives";
 
@@ -58,7 +59,7 @@ export function DeviceApprovalWaitingCard({
 
         if (result.status === "confirmed") {
           redirecting.current = true;
-          window.location.assign(result.redirectTo || redirectTo);
+          assignAuthRedirect(result.redirectTo || redirectTo);
           return;
         }
         if (result.status === "rejected") {
@@ -114,7 +115,7 @@ export function DeviceApprovalWaitingCard({
       });
       if (result.status === "confirmed") {
         redirecting.current = true;
-        window.location.assign(result.redirectTo || redirectTo);
+        assignAuthRedirect(result.redirectTo || redirectTo);
         return;
       }
       setError(result.message);

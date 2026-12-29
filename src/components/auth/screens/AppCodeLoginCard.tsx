@@ -8,6 +8,7 @@ import {
   type LoginResult,
 } from "@/lib/auth";
 import { toAuthActionMessage, isExpectedAuthClientError } from "@/lib/auth/action-errors";
+import { assignAuthRedirect } from "@/lib/auth/assign-redirect";
 import { OtpInput } from "@/components/auth/OtpInput";
 import {
   ErrorBanner,
@@ -108,7 +109,7 @@ export function AppCodeLoginCard({ next, onBack, onDeviceApprovalRequired }: App
     }
 
     if (result.status === "ok") {
-      window.location.assign(result.redirectTo);
+      assignAuthRedirect(result.redirectTo);
       return;
     }
 

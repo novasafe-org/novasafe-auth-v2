@@ -3,6 +3,7 @@ import { ArrowLeft, Loader2, QrCode, RefreshCw, Smartphone } from "lucide-react"
 import QRCode from "qrcode";
 
 import { pollQrLoginAction, startQrLoginAction } from "@/lib/auth";
+import { assignAuthRedirect } from "@/lib/auth/assign-redirect";
 import { toAuthActionMessage, isExpectedAuthClientError } from "@/lib/auth/action-errors";
 import { ErrorBanner, GhostButton, PrimaryButton, Section, Title } from "@/components/auth/primitives";
 
@@ -90,7 +91,7 @@ export function QrLoginCard({ next, onBack, onRejected }: QrLoginCardProps) {
 
         if (result.status === "ok") {
           redirecting.current = true;
-          window.location.assign(result.redirectTo);
+          assignAuthRedirect(result.redirectTo);
           return;
         }
         if (result.status === "rejected") {

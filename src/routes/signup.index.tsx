@@ -55,7 +55,7 @@ function SignupIndexRoute() {
     <AuthShell
       kicker={kicker}
       headline={headline}
-      showPricing={stage.kind === "form"}
+      left="pricing"
       topBarAction={
         stage.kind === "form" ? (
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">

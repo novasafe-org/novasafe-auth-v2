@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
+import { buildLandingUrl } from "@/config";
 import { PublicPageShell } from "./PublicPageShell";
 
 export type LegalSection = { id: string; title: string; body: ReactNode };
@@ -21,7 +22,7 @@ export function LegalLayout({
         <div className="container">
           <div className="mx-auto max-w-3xl">
             <a
-              href="/login"
+              href={buildLandingUrl()}
               className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-soft transition-colors hover:text-primary"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Back to NovaSafe

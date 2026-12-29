@@ -46,9 +46,30 @@ function buildAuthUrlAt(path: AuthPath, options?: Omit<BuildOptions, "path">): s
   return url.toString();
 }
 
-/** Login screen on this auth project. */
+/**
+ * Public sign-in entry. The standalone start.novasafe.io sign-in page is
+ * paused; visitors are sent to the novasafe.io sign-in modal.
+ */
 export function buildLoginUrl(options?: Omit<BuildOptions, "path">): string {
-  return buildAuthUrlAt(AUTH_PATH.Login, options);
+  const url = new URL(appConfig.urls.landing);
+  url.searchParams.set("signin", "1");
+  if (options?.next) url.searchParams.set(authConfig.nextQueryKey, options.next);
+  if (options?.ref) url.searchParams.set(authConfig.refQueryKey, options.ref);
+  if (options?.query) {
+    for (const [key, value] of Object.entries(options.query)) {
+      if (value == null || value === "" || key === "signin" || key === "embed") continue;
+      url.searchParams.set(key, value);
+    }
+  }
+  return url.toString();
+}
+
+/** Login form reused by the landing modal. Not linked from public pages. */
+export function buildLoginEmbedUrl(options?: Omit<BuildOptions, "path">): string {
+  return buildAuthUrlAt(AUTH_PATH.Login, {
+    ...options,
+    query: { ...options?.query, embed: "1" },
+  });
 }
 
 /** Free signup screen on this auth project. */

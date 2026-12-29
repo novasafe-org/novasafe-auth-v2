@@ -22,6 +22,7 @@ export {
 export {
   ROUTES,
   buildLoginUrl,
+  buildLoginEmbedUrl,
   buildSignupUrl,
   buildSignupProUrl,
   buildProUrl,

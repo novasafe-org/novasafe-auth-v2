@@ -89,7 +89,7 @@ function SignupProRoute() {
       kicker={kicker}
       headline={headline}
       footer={stage.kind === "paywall" ? null : undefined}
-      showPricing={stage.kind === "form"}
+      left={stage.kind === "form" ? "pricing" : "editorial"}
       topBarAction={
         stage.kind === "form" ? (
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">

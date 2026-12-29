@@ -1,12 +1,15 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { AUTH_PATH } from "@/config";
+import { buildLoginUrl } from "@/config";
 import { redirectIfAuthenticatedAction } from "@/lib/auth/server-actions";
 
 /**
- * The bare auth domain has no UI of its own — visitors who land here are
- * always trying to sign in. Send them straight to `/login` and forward any
- * `next` / `ref` query parameters along.
+ * The bare auth domain has no UI of its own. Signed-in visitors go to the
+ * vault. Everyone else is sent to the novasafe.io sign-in modal, forwarding
+ * any `next` / `ref` query parameters along.
+ *
+ * Previous behavior (commented out, not deleted):
+ *   throw redirect({ to: AUTH_PATH.Login, search, replace: true });
  */
 export const Route = createFileRoute("/")({
   beforeLoad: async ({ search }) => {
@@ -14,11 +17,13 @@ export const Route = createFileRoute("/")({
     if (redirectTo) {
       throw redirect({ href: redirectTo, replace: true });
     }
+    const params = search as Record<string, string | undefined>;
     throw redirect({
-      to: AUTH_PATH.Login,
-      search: search as Record<string, string>,
+      href: buildLoginUrl({
+        next: typeof params.next === "string" ? params.next : undefined,
+        ref: typeof params.ref === "string" ? params.ref : undefined,
+      }),
       replace: true,
     });
   },
 });
-
