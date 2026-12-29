@@ -4,7 +4,6 @@ import {
   ShieldCheck,
   Fingerprint,
   KeyRound,
-  Globe2,
   Sparkles,
   Lock,
   Smartphone,
@@ -109,15 +108,12 @@ export function EditorialPanel({ headline, kicker }: { headline: string; kicker:
         </h2>
         <p className="mt-4 text-[14px] leading-relaxed text-muted-foreground max-w-md">
           A private, AI-assisted vault for every credential, passkey and identity you carry.
-          Designed in the open — engineered to disappear.
         </p>
 
         <div className="mt-7 flex items-center gap-5 text-[11px] text-muted-foreground">
           <Stat icon={Lock} label="Zero-knowledge" />
           <span className="h-3 w-px bg-border" />
           <Stat icon={ShieldCheck} label="AES-256 encryption" />
-          <span className="h-3 w-px bg-border" />
-          <Stat icon={Globe2} label="14 regions" />
         </div>
       </div>
     </div>
