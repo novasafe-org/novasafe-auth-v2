@@ -18,7 +18,7 @@ export function PlanComparison() {
         </p>
         <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
           <ShieldCheck className="h-3 w-3 text-success" />
-          Zero-knowledge · E2E encrypted
+          AES-256-GCM encrypted storage
         </span>
       </div>
 

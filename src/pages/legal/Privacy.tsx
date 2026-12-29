@@ -6,15 +6,15 @@ export default function PrivacyPage() {
     <LegalLayout
       title="Privacy Policy"
       updated="December 29, 2026"
-      intro="NovaSafe is designed so we know as little about you as mathematically possible. This Privacy Policy describes the limited information we collect when you use NovaSafe, why we collect it, how it is used, and the rights you have over it. We have written it in plain language wherever possible, and kept the legal precision where it matters."
+      intro="This Privacy Policy describes the limited information we collect when you use NovaSafe, why we collect it, how it is used, and the rights you have over it. We have written it in plain language wherever possible, and kept the legal precision where it matters."
       sections={[
         {
           id: "overview",
           title: "Overview",
           body: (
             <>
-              <P>NovaSafe is a zero-knowledge encrypted vault. Your vault contents — passwords, passkeys, secure notes, and attachments — are encrypted on your device using keys derived from your master password. Those keys never leave your device and are never transmitted to NovaSafe.</P>
-              <P>This means that, by design, we cannot read your vault. We cannot recover it for you if you lose your master password, we cannot sell it, and we cannot disclose its contents to a third party — including law enforcement — even if compelled, because we do not possess the keys required to decrypt it.</P>
+              <P>NovaSafe is an encrypted vault. Our servers encrypt passwords, authenticator secrets, secure notes, and card numbers with AES-256-GCM before storing them. NovaSafe manages the encryption keys.</P>
+              <P>Because we manage those keys, our systems are able to decrypt vault data. We use vault data only to provide NovaSafe to you, or where the law requires us to disclose it. We do not sell it.</P>
               <P>This Privacy Policy applies to the NovaSafe applications (web, browser extensions, and mobile apps), the marketing website at novasafe.io, and any related services we provide ("NovaSafe", "we", "us"). It does not apply to third-party websites or services that you may access using credentials stored in NovaSafe.</P>
             </>
           ),
@@ -30,11 +30,11 @@ export default function PrivacyPage() {
                 items={[
                   "Email address — used to identify your account, send security notifications, and recover access to your billing.",
                   "Billing details — your subscription plan and status. Payment card details are handled by Paddle.com, our Merchant of Record, and are never stored on NovaSafe servers.",
-                  "Authentication metadata — a salted hash used to validate your sign-in and a list of devices you have authorized.",
+                  "Authentication data — your account password is sent to our servers over TLS when you sign up or sign in, and is stored only as a salted hash, together with a list of devices you have authorized.",
                 ]}
               />
-              <H>Encrypted vault data</H>
-              <P>We store the ciphertext of your vault on our servers so that it can sync across your devices. We can see that ciphertext exists, the date it was last modified, and roughly how large it is — we cannot see what it contains, what websites it relates to, or any of the values inside.</P>
+              <H>Vault data</H>
+              <P>We store your vault on our servers so that it can sync across your devices. Some details are stored in readable form so the apps can list and organise your items. These include item titles, categories, tags, site logos, custom fields not marked as sensitive, card names, and the last four digits of cards. Files you upload are stored without additional encryption by the NovaSafe application.</P>
               <H>Operational telemetry</H>
               <L
                 items={[
@@ -50,11 +50,10 @@ export default function PrivacyPage() {
           title: "Information we never collect",
           body: (
             <>
-              <P>The following information is never sent to NovaSafe servers, and we have no way to obtain it:</P>
+              <P>We do not collect the following information:</P>
               <L
                 items={[
-                  "Your master password, biometric template, or any value derived from them in a reversible way.",
-                  "Decrypted vault items, including passwords, passkeys, secure notes, file attachments, addresses, or payment cards stored in your vault.",
+                  "Your fingerprint or face data. Biometric checks are handled by your device.",
                   "Your browsing history, the URLs you visit, or the autofill events that occur in your browser.",
                   "Behavioral profiles for advertising. NovaSafe does not run ads and does not participate in advertising networks.",
                 ]}
@@ -105,7 +104,7 @@ export default function PrivacyPage() {
             <>
               <P>We share information only with service providers who help us operate NovaSafe, such as our cloud infrastructure, payment, subscription, transactional email, and push notification providers.</P>
               <P>Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders. Paddle processes billing information as the seller of record for paid subscriptions.</P>
-              <P>We will disclose information when required to do so by a valid legal process. Because of our zero-knowledge architecture, the only data we can produce in response is the limited account and metadata described in this policy.</P>
+              <P>We will disclose information when required to do so by a valid legal process. The data we can produce in response includes account information, the metadata described in this policy, and vault data that our systems are able to decrypt.</P>
             </>
           ),
         },

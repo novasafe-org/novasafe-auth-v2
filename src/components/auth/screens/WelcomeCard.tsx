@@ -42,8 +42,8 @@ export function WelcomeCard({
       <div className="grid gap-3">
         <Highlight
           icon={<ShieldCheck className="h-4 w-4 text-success" />}
-          title="End-to-end encrypted"
-          body="Your master password never leaves your device unencrypted."
+          title="Encrypted storage"
+          body="Vault secrets are encrypted with AES-256-GCM before they are stored."
         />
         <Highlight
           icon={<Vault className="h-4 w-4 text-primary" />}

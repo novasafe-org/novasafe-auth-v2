@@ -89,7 +89,7 @@ export function EditorialPanel({ headline, kicker }: { headline: string; kicker:
         <NovaLogo />
         <div className="inline-flex items-center gap-2 text-[11px] text-muted-foreground rounded-full border border-border bg-card/60 backdrop-blur px-3 py-1.5">
           <span className="h-1.5 w-1.5 rounded-full bg-success" />
-          End-to-end encrypted
+          Encrypted storage
         </div>
       </div>
 
@@ -111,7 +111,7 @@ export function EditorialPanel({ headline, kicker }: { headline: string; kicker:
         </p>
 
         <div className="mt-7 flex items-center gap-5 text-[11px] text-muted-foreground">
-          <Stat icon={Lock} label="Zero-knowledge" />
+          <Stat icon={Lock} label="TLS in transit" />
           <span className="h-3 w-px bg-border" />
           <Stat icon={ShieldCheck} label="AES-256 encryption" />
         </div>

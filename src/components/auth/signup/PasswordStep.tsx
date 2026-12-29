@@ -126,8 +126,7 @@ export function PasswordStep({ email, onBack, onSubmit, error }: PasswordStepPro
 
       <div className="rounded-xl border border-border bg-secondary p-3 text-[12px] text-muted-foreground inline-flex items-start gap-2">
         <ShieldCheck className="h-4 w-4 text-success mt-0.5 shrink-0" />
-        We never see your master password. We hash it on the backend and only ever transmit it over
-        TLS.
+        Your password is sent over TLS and stored only as a salted hash.
       </div>
 
       <PrimaryButton type="submit" loading={submitting} disabled={blocked}>
