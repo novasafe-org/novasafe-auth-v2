@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.24
+
+### Changed
+
+Align auth legal and pricing copy with Paddle review requirements
+
 ## v1.1.23
 
 ### Changed
