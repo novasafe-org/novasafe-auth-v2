@@ -44,7 +44,7 @@ export function PlanComparison() {
       </ul>
 
       <p className="text-[11px] text-muted-foreground leading-relaxed border-t border-border pt-3">
-        Prices shown are localized by Paddle for your region. Cancel any time from the billing portal.
+        Prices shown are localized by Paddle for your region. Cancel any time from the billing portal. Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders.
       </p>
     </div>
   );

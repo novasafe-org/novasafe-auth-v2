@@ -180,7 +180,7 @@ export function PaywallCard({
         </div>
 
         <div className="text-[11px] text-muted-foreground inline-flex items-center gap-1.5 w-full justify-center">
-          <Lock className="h-3 w-3" /> Secure checkout via Paddle · Powered by RevenueCat
+          <Lock className="h-3 w-3" /> Paddle.com is the Merchant of Record · Powered by RevenueCat
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-muted-foreground">

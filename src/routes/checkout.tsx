@@ -100,7 +100,7 @@ function CheckoutRoute() {
           </GhostButton>
         ) : null}
         <p className="inline-flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
-          <Lock className="h-3 w-3" /> Secure checkout via Paddle · Powered by RevenueCat
+          <Lock className="h-3 w-3" /> Paddle.com is the Merchant of Record · Powered by RevenueCat
         </p>
       </div>
     </CheckoutShell>

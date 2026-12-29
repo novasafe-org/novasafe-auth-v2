@@ -306,8 +306,16 @@ function PricingPlans({
           stacked ? "mt-6" : "mx-auto mt-6 max-w-3xl",
         )}
       >
-        AES-256-GCM end-to-end encryption · 30-day refund · Cancel anytime
+        AES-256-GCM end-to-end encryption · 30-day refund on monthly and yearly plans · Cancel anytime
       </div>
+      <p
+        className={cn(
+          "text-center text-[12.5px] text-ink-soft",
+          stacked ? "mt-3" : "mx-auto mt-3 max-w-3xl",
+        )}
+      >
+        Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders.
+      </p>
     </>
   );
 }

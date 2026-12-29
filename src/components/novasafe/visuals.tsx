@@ -115,7 +115,7 @@ export function EditorialPanel({ headline, kicker }: { headline: string; kicker:
         <div className="mt-7 flex items-center gap-5 text-[11px] text-muted-foreground">
           <Stat icon={Lock} label="Zero-knowledge" />
           <span className="h-3 w-px bg-border" />
-          <Stat icon={ShieldCheck} label="SOC 2 · ISO 27001" />
+          <Stat icon={ShieldCheck} label="AES-256 encryption" />
           <span className="h-3 w-px bg-border" />
           <Stat icon={Globe2} label="14 regions" />
         </div>

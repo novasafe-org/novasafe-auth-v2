@@ -1532,7 +1532,7 @@ function WorkspaceScreen({ company, go }: { company: string; go: (s: Step) => vo
       <div className="grid grid-cols-3 gap-2 text-center">
         {[
           { v: "256-bit", l: "Encryption" },
-          { v: "SOC 2", l: "Compliant" },
+          { v: "AES-256", l: "Encryption" },
           { v: "Zero", l: "Knowledge" },
         ].map((s) => (
           <div key={s.l} className="rounded-xl border border-border bg-card p-3 shadow-xs">
