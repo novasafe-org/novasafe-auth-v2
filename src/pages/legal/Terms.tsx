@@ -5,7 +5,7 @@ export default function TermsPage() {
   return (
     <LegalLayout
       title="Terms of Service"
-      updated="December 28, 2026"
+      updated="December 29, 2026"
       intro="These Terms of Service ('Terms') govern your access to and use of NovaSafe. By creating an account, downloading our applications, or otherwise using the service, you agree to be bound by these Terms. Please read them carefully — they describe what NovaSafe is, what you can expect from us, and what we expect from you."
       sections={[
         {
@@ -69,7 +69,8 @@ export default function TermsPage() {
           body: (
             <>
               <P>Paid subscriptions renew automatically at the end of each billing period until cancelled. You can cancel at any time from your account settings; cancellation takes effect at the end of the current billing period.</P>
-              <P>Yearly subscriptions are fully refundable within 30 days of the initial charge. Monthly subscriptions are billed in advance and are non-refundable except as required by applicable law. Taxes, where applicable, are added at checkout.</P>
+              <P>Monthly and yearly subscriptions are fully refundable within 30 days of the charge. After 30 days, fees already paid are not refundable except where applicable law requires otherwise. Taxes, where applicable, are added at checkout.</P>
+              <P>Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders. Paddle provides all customer service inquiries and handles returns.</P>
             </>
           ),
         },

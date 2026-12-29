@@ -5,7 +5,7 @@ export default function PrivacyPage() {
   return (
     <LegalLayout
       title="Privacy Policy"
-      updated="December 28, 2026"
+      updated="December 29, 2026"
       intro="NovaSafe is designed so we know as little about you as mathematically possible. This Privacy Policy describes the limited information we collect when you use NovaSafe, why we collect it, how it is used, and the rights you have over it. We have written it in plain language wherever possible, and kept the legal precision where it matters."
       sections={[
         {
@@ -29,7 +29,7 @@ export default function PrivacyPage() {
               <L
                 items={[
                   "Email address — used to identify your account, send security notifications, and recover access to your billing.",
-                  "Billing details — your subscription plan and status. Payment card details are handled by our payment processor and are never stored on NovaSafe servers.",
+                  "Billing details — your subscription plan and status. Payment card details are handled by Paddle.com, our Merchant of Record, and are never stored on NovaSafe servers.",
                   "Authentication metadata — a salted hash used to validate your sign-in and a list of devices you have authorized.",
                 ]}
               />
@@ -104,6 +104,7 @@ export default function PrivacyPage() {
           body: (
             <>
               <P>We share information only with service providers who help us operate NovaSafe, such as our cloud infrastructure, payment, subscription, transactional email, and push notification providers.</P>
+              <P>Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders. Paddle processes billing information as the seller of record for paid subscriptions.</P>
               <P>We will disclose information when required to do so by a valid legal process. Because of our zero-knowledge architecture, the only data we can produce in response is the limited account and metadata described in this policy.</P>
             </>
           ),

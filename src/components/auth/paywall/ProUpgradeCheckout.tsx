@@ -187,7 +187,7 @@ export function ProUpgradeCheckout({
             </dl>
 
                         <ul className="space-y-2 text-[12px] text-muted-foreground border-t border-border pt-4">
-              <TrustLine icon={<ShieldCheck className="h-3.5 w-3.5 text-success" />} text="Secure payments by Paddle" />
+              <TrustLine icon={<ShieldCheck className="h-3.5 w-3.5 text-success" />} text="Paddle.com is the Merchant of Record" />
               <TrustLine icon={<Lock className="h-3.5 w-3.5 text-primary" />} text="Powered by RevenueCat" />
               <TrustLine icon={<Check className="h-3.5 w-3.5 text-success" />} text="Cancel anytime" />
               <TrustLine icon={<Check className="h-3.5 w-3.5 text-success" />} text="Refunds per our refund policy" />
