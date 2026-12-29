@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.23
+
+### Changed
+
+Ship signup comparison, login embed polish, and public homepage
+
 ## v1.1.22
 
 ### Changed
