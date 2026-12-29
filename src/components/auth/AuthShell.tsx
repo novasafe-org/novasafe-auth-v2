@@ -43,7 +43,7 @@ export function AuthShell({
     <div className="min-h-screen w-full bg-background">
       <div className="w-full p-3 md:p-5 lg:p-6">
         <div className="grid lg:grid-cols-[minmax(0,8fr)_minmax(0,12fr)] gap-5 min-h-[calc(100vh-1.5rem)] md:min-h-[calc(100vh-2.5rem)] lg:h-[calc(100vh-3rem)]">
-          <div className={pricingLeft ? "min-w-0 lg:min-h-0" : "hidden lg:block min-w-0"}>
+          <div className={pricingLeft ? "min-h-0 min-w-0 lg:h-full" : "hidden lg:block min-w-0"}>
             {pricingLeft ? (
               <AuthPricingSection id="signup-pricing" variant="panel" />
             ) : (
@@ -69,9 +69,9 @@ export function AuthShell({
                 <div className="anim-fade-up">{children}</div>
 
                 {footer !== null && (
-                <div className="mt-8 flex items-center justify-center gap-4 text-[11px] text-muted-foreground">
-                  {footer ?? <LegalLinks />}
-                </div>
+                  <div className="mt-8 flex items-center justify-center gap-4 text-[11px] text-muted-foreground">
+                    {footer ?? <LegalLinks />}
+                  </div>
                 )}
               </div>
             </div>

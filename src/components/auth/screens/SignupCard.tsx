@@ -25,6 +25,8 @@ export interface SignupSuccess {
 
 interface SignupCardProps {
   next?: string;
+  /** Pro signup continues to payment after the account is created. */
+  plan?: "free" | "pro";
   onComplete: (result: SignupSuccess) => void;
 }
 
@@ -56,7 +58,7 @@ type Stage =
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
-export function SignupCard({ next, onComplete }: SignupCardProps) {
+export function SignupCard({ next, plan = "free", onComplete }: SignupCardProps) {
   const [stage, setStage] = useState<Stage>({
     step: "identity",
     fullName: "",
@@ -117,7 +119,10 @@ export function SignupCard({ next, onComplete }: SignupCardProps) {
         }
         setStage({
           ...stage,
-          passwordError: toAuthActionMessage(err, "We couldn't send your verification code. Try again."),
+          passwordError: toAuthActionMessage(
+            err,
+            "We couldn't send your verification code. Try again.",
+          ),
         });
         return false;
       }
@@ -292,8 +297,7 @@ export function SignupCard({ next, onComplete }: SignupCardProps) {
     return { ok: false };
   }, [stage]);
 
-  const stepIndex: 0 | 1 | 2 =
-    stage.step === "identity" ? 0 : stage.step === "password" ? 1 : 2;
+  const stepIndex: 0 | 1 | 2 = stage.step === "identity" ? 0 : stage.step === "password" ? 1 : 2;
 
   return (
     <Section>
@@ -304,7 +308,11 @@ export function SignupCard({ next, onComplete }: SignupCardProps) {
           <>
             <Title
               title="Create your NovaSafe account"
-              sub="Free forever. No card required. End-to-end encrypted from day one."
+              sub={
+                plan === "pro"
+                  ? "Create your account first. Pro payment comes next."
+                  : "Free forever. No card required. End-to-end encrypted from day one."
+              }
             />
             <IdentityStep
               defaults={{ fullName: stage.fullName, email: stage.email }}
