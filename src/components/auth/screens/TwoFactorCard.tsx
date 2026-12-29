@@ -7,6 +7,7 @@ import {
   type LoginResult,
 } from "@/lib/auth";
 import { toAuthActionMessage, isExpectedAuthClientError } from "@/lib/auth/action-errors";
+import { assignAuthRedirect } from "@/lib/auth/assign-redirect";
 import { OtpInput } from "@/components/auth/OtpInput";
 import { ErrorBanner, PrimaryButton, Section, Title } from "@/components/auth/primitives";
 
@@ -60,7 +61,7 @@ export function TwoFactorCard({
     }
 
     if (result.status === "ok") {
-      window.location.assign(result.redirectTo);
+      assignAuthRedirect(result.redirectTo);
       return;
     }
 

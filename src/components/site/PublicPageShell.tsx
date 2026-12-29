@@ -1,12 +1,16 @@
 import type { ReactNode } from "react";
 import { LegalLinks } from "@/components/auth/LegalLinks";
+import { buildLandingUrl, buildLoginUrl } from "@/config";
 
 export function PublicPageShell({ children }: { children: ReactNode }) {
+  const home = buildLandingUrl();
+  const signIn = buildLoginUrl();
+
   return (
     <div className="ns-landing min-h-screen bg-background text-foreground">
       <header className="border-b border-border/70">
         <div className="container flex h-16 items-center justify-between">
-          <a href="/login" className="flex items-center gap-2.5">
+          <a href={home} className="flex items-center gap-2.5">
             <img src="/brand-icon.png" alt="" aria-hidden className="h-8 w-8 rounded-lg object-cover" />
             <span className="text-[17px] font-semibold tracking-tight text-ink">
               Nova<span className="text-primary">Safe</span>
@@ -16,7 +20,7 @@ export function PublicPageShell({ children }: { children: ReactNode }) {
             <a href="/pricing" className="hover:text-primary">
               Pricing
             </a>
-            <a href="/login" className="hover:text-primary">
+            <a href={signIn} className="hover:text-primary">
               Sign in
             </a>
           </nav>

@@ -20,6 +20,7 @@ import {
   type LoginResult,
 } from "@/lib/auth";
 import { toAuthActionMessage, isExpectedAuthClientError } from "@/lib/auth/action-errors";
+import { assignAuthRedirect } from "@/lib/auth/assign-redirect";
 import { useFeatureFlag } from "@/lib/feature-flags";
 import {
   getGoogleWebClientId,
@@ -126,7 +127,7 @@ export function LoginCard({
 
     if (result.status === "ok") {
       // Cross-subdomain handoff — full document navigation.
-      window.location.assign(result.redirectTo);
+      assignAuthRedirect(result.redirectTo);
       return;
     }
 
@@ -171,7 +172,7 @@ export function LoginCard({
         return;
       }
       if (result.status === "ok") {
-        window.location.assign(result.redirectTo);
+        assignAuthRedirect(result.redirectTo);
         return;
       }
       if (result.status === "otp-required") {

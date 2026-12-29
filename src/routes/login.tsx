@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { rejectAuthenticatedVisitors } from "@/lib/auth/guest-guard";
@@ -7,7 +7,9 @@ import {
   restorePendingDeviceApprovalAction,
   type DeviceApprovalPending,
 } from "@/lib/auth";
+import { assignAuthRedirect } from "@/lib/auth/assign-redirect";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { LegalLinks } from "@/components/auth/LegalLinks";
 import { LoginCard } from "@/components/auth/screens/LoginCard";
 import { ForgotPasswordCard } from "@/components/auth/screens/ForgotPasswordCard";
 import { TwoFactorCard } from "@/components/auth/screens/TwoFactorCard";
@@ -15,18 +17,24 @@ import { DeviceApprovalWaitingCard } from "@/components/auth/screens/DeviceAppro
 import { DeviceApprovalRejectedCard } from "@/components/auth/screens/DeviceApprovalRejectedCard";
 import { QrLoginCard } from "@/components/auth/screens/QrLoginCard";
 import { AppCodeLoginCard } from "@/components/auth/screens/AppCodeLoginCard";
-import { buildSignupUrl } from "@/config";
+import { buildLoginUrl, buildSignupUrl } from "@/config";
 
 /**
  * `/login` — production-grade email + password sign-in.
  *
  * Exclusive stage machine: exactly one card mounts at a time (password waiting
  * never stacks with app-code / QR / login).
+ *
+ * Public start.novasafe.io sign-in is commented out below. Direct visits are
+ * sent to the novasafe.io sign-in modal. The existing stage machine stays
+ * mounted for the landing modal (`?embed=1`) so the current form is reused.
  */
 
 const loginSearchSchema = z.object({
   next: z.string().url().optional().catch(undefined),
   ref: z.string().max(64).optional().catch(undefined),
+  // TanStack parses `?embed=1` as the number 1. Keep that value so the URL stays `embed=1`.
+  embed: z.union([z.literal(1), z.literal("1")]).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/login")({
@@ -34,7 +42,18 @@ export const Route = createFileRoute("/login")({
   // Guest-only: validates the real session cookie. A pending device-approval
   // cookie alone must not redirect away from the waiting UI.
   validateSearch: (search) => loginSearchSchema.parse(search),
-  beforeLoad: ({ search }) => rejectAuthenticatedVisitors(search.next),
+  beforeLoad: async ({ search }) => {
+    await rejectAuthenticatedVisitors(search.next);
+    if (search.embed !== 1 && search.embed !== "1") {
+      throw redirect({
+        href: buildLoginUrl({
+          next: search.next,
+          ref: search.ref,
+        }),
+        replace: true,
+      });
+    }
+  },
   head: () => ({
     meta: [
       { title: "Sign in — NovaSafe" },
@@ -61,12 +80,13 @@ type Stage =
   | { kind: "device-rejected" };
 
 function LoginRoute() {
-  const { next } = Route.useSearch();
+  const { next, embed } = Route.useSearch();
   const [stage, setStageRaw] = useState<Stage>({ kind: "login" });
   const [loginNotice, setLoginNotice] = useState<string | null>(null);
   const [restoringApproval, setRestoringApproval] = useState(true);
   const stageRef = useRef<Stage>(stage);
   stageRef.current = stage;
+  const embedded = embed === 1 || embed === "1";
 
   /** Exclusive transition — always replaces prior stage (no stacked cards). */
   const setStage = useCallback((nextStage: Stage) => {
@@ -92,7 +112,7 @@ function LoginRoute() {
             redirectTo: result.redirectTo,
           });
         } else if (result.status === "confirmed") {
-          window.location.assign(result.redirectTo);
+          assignAuthRedirect(result.redirectTo);
           return;
         } else if (result.status === "rejected") {
           setStage({ kind: "device-rejected" });
@@ -151,7 +171,19 @@ function LoginRoute() {
 
   // While restoring, never mount login / app-code / QR — avoids stacked UIs.
   if (restoringApproval) {
-    return (
+    return embedded ? (
+      <EmbedLoginFrame>
+        <div className="flex justify-center py-12 text-sm text-muted-foreground">
+          Restoring approval status…
+        </div>
+      </EmbedLoginFrame>
+    ) : (
+      // Public sign-in shell is paused. Kept here so the previous page can be restored.
+      // <AuthShell kicker="Device approval" headline="Checking your sign-in…" footer={null}>
+      //   <div className="flex justify-center py-12 text-sm text-muted-foreground">
+      //     Restoring approval status…
+      //   </div>
+      // </AuthShell>
       <AuthShell kicker="Device approval" headline="Checking your sign-in…" footer={null}>
         <div className="flex justify-center py-12 text-sm text-muted-foreground">
           Restoring approval status…
@@ -241,6 +273,42 @@ function LoginRoute() {
       break;
   }
 
+  /*
+   * Public sign-in page (commented out, not deleted):
+   *
+   * return (
+   *   <AuthShell
+   *     kicker={kicker}
+   *     headline={headline}
+   *     showPricing
+   *     topBarAction={...Create an account...}
+   *   >
+   *     {card}
+   *   </AuthShell>
+   * );
+   *
+   * The same cards render below for the landing modal embed.
+   */
+  if (embedded) {
+    return (
+      <EmbedLoginFrame
+        action={
+          showSignupCta ? (
+            <a
+              href={buildSignupUrl()}
+              target="_top"
+              className="font-medium text-foreground hover:text-primary transition-colors"
+            >
+              Create an account
+            </a>
+          ) : null
+        }
+      >
+        {card}
+      </EmbedLoginFrame>
+    );
+  }
+
   return (
     <AuthShell
       kicker={kicker}
@@ -262,5 +330,19 @@ function LoginRoute() {
     >
       {card}
     </AuthShell>
+  );
+}
+
+function EmbedLoginFrame({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="flex items-center justify-end px-4 pt-3 text-[11px] text-muted-foreground">{action}</div>
+      <div className="mx-auto w-full max-w-[520px] px-4 py-6">
+        {children}
+        <div className="mt-8 flex items-center justify-center gap-4 text-[11px] text-muted-foreground">
+          <LegalLinks />
+        </div>
+      </div>
+    </div>
   );
 }
