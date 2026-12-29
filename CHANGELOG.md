@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.26
+
+### Changed
+
+Describe vault encryption accurately
+
 ## v1.1.25
 
 ### Changed
