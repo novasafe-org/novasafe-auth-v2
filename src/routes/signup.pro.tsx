@@ -106,7 +106,11 @@ function SignupProRoute() {
     >
       <Section>
         {stage.kind === "form" && (
-          <SignupCard next={next} onComplete={(signup) => setStage({ kind: "paywall", signup })} />
+          <SignupCard
+            next={next}
+            plan="pro"
+            onComplete={(signup) => setStage({ kind: "paywall", signup })}
+          />
         )}
 
         {stage.kind === "paywall" && (

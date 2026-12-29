@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
+import { Loader2 } from "lucide-react";
 
 import { rejectAuthenticatedVisitors } from "@/lib/auth/guest-guard";
-import {
-  restorePendingDeviceApprovalAction,
-  type DeviceApprovalPending,
-} from "@/lib/auth";
-import { assignAuthRedirect } from "@/lib/auth/assign-redirect";
+import { restorePendingDeviceApprovalAction, type DeviceApprovalPending } from "@/lib/auth";
+import { AUTH_REDIRECT_EVENT, assignAuthRedirect } from "@/lib/auth/assign-redirect";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { NovaLogo } from "@/components/novasafe/visuals";
 import { LegalLinks } from "@/components/auth/LegalLinks";
 import { LoginCard } from "@/components/auth/screens/LoginCard";
 import { ForgotPasswordCard } from "@/components/auth/screens/ForgotPasswordCard";
@@ -34,7 +33,10 @@ const loginSearchSchema = z.object({
   next: z.string().url().optional().catch(undefined),
   ref: z.string().max(64).optional().catch(undefined),
   // TanStack parses `?embed=1` as the number 1. Keep that value so the URL stays `embed=1`.
-  embed: z.union([z.literal(1), z.literal("1")]).optional().catch(undefined),
+  embed: z
+    .union([z.literal(1), z.literal("1")])
+    .optional()
+    .catch(undefined),
 });
 
 export const Route = createFileRoute("/login")({
@@ -84,6 +86,7 @@ function LoginRoute() {
   const [stage, setStageRaw] = useState<Stage>({ kind: "login" });
   const [loginNotice, setLoginNotice] = useState<string | null>(null);
   const [restoringApproval, setRestoringApproval] = useState(true);
+  const [openingApp, setOpeningApp] = useState(false);
   const stageRef = useRef<Stage>(stage);
   stageRef.current = stage;
   const embedded = embed === 1 || embed === "1";
@@ -96,6 +99,12 @@ function LoginRoute() {
 
   const onRejected = useCallback(() => setStage({ kind: "device-rejected" }), [setStage]);
   const onCancelWaiting = useCallback(() => setStage({ kind: "login" }), [setStage]);
+
+  useEffect(() => {
+    const onRedirect = () => setOpeningApp(true);
+    window.addEventListener(AUTH_REDIRECT_EVENT, onRedirect);
+    return () => window.removeEventListener(AUTH_REDIRECT_EVENT, onRedirect);
+  }, []);
 
   // Remount / confirm→app→login bounce: restore waiting from pending cookies.
   // Blocks other stages until restore finishes so app-code never flashes under waiting.
@@ -168,6 +177,18 @@ function LoginRoute() {
     stage.kind === "two-factor" ||
     stage.kind === "qr" ||
     stage.kind === "app-code";
+
+  if (openingApp) {
+    return embedded ? (
+      <EmbedLoginFrame>
+        <OpeningAppState />
+      </EmbedLoginFrame>
+    ) : (
+      <AuthShell kicker="Welcome back" headline="Opening your vault…" footer={null}>
+        <OpeningAppState />
+      </AuthShell>
+    );
+  }
 
   // While restoring, never mount login / app-code / QR — avoids stacked UIs.
   if (restoringApproval) {
@@ -290,23 +311,7 @@ function LoginRoute() {
    * The same cards render below for the landing modal embed.
    */
   if (embedded) {
-    return (
-      <EmbedLoginFrame
-        action={
-          showSignupCta ? (
-            <a
-              href={buildSignupUrl()}
-              target="_top"
-              className="font-medium text-foreground hover:text-primary transition-colors"
-            >
-              Create an account
-            </a>
-          ) : null
-        }
-      >
-        {card}
-      </EmbedLoginFrame>
-    );
+    return <EmbedLoginFrame>{card}</EmbedLoginFrame>;
   }
 
   return (
@@ -333,16 +338,31 @@ function LoginRoute() {
   );
 }
 
-function EmbedLoginFrame({ children, action }: { children: ReactNode; action?: ReactNode }) {
+function EmbedLoginFrame({ children }: { children: ReactNode }) {
+  const framed = typeof window !== "undefined" && window.parent !== window;
+
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className="flex items-center justify-end px-4 pt-3 text-[11px] text-muted-foreground">{action}</div>
+      {framed ? null : (
+        <div className="flex items-center px-4 pt-4">
+          <NovaLogo />
+        </div>
+      )}
       <div className="mx-auto w-full max-w-[520px] px-4 py-6">
         {children}
         <div className="mt-8 flex items-center justify-center gap-4 text-[11px] text-muted-foreground">
           <LegalLinks />
         </div>
       </div>
+    </div>
+  );
+}
+
+function OpeningAppState() {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 py-16 text-sm text-muted-foreground">
+      <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
+      <span>Opening your vault…</span>
     </div>
   );
 }
