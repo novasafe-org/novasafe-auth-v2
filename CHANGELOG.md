@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.22
+
+### Changed
+
+Show signup pricing and move sign-in to the landing modal
+
 ## v1.1.21
 
 ### Changed
