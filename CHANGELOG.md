@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.25
+
+### Changed
+
+Remove unsupported region and open-design claims
+
 ## v1.1.24
 
 ### Changed
