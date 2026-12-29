@@ -78,13 +78,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "NovaSafe — Sign in" },
       {
         name: "description",
-        content: "Sign in to NovaSafe — your zero-knowledge encrypted identity vault.",
+        content: "Sign in to NovaSafe, your encrypted password manager.",
       },
       { name: "author", content: "NovaSafe" },
       { property: "og:title", content: "NovaSafe — Sign in" },
       {
         property: "og:description",
-        content: "Sign in to NovaSafe — your zero-knowledge encrypted identity vault.",
+        content: "Sign in to NovaSafe, your encrypted password manager.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

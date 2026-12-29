@@ -30,7 +30,7 @@ export default function TermsPage() {
           body: (
             <>
               <P>You must be at least 13 years old (or 16 in the European Economic Area) to use NovaSafe. By creating an account, you confirm that the information you provide is accurate and that you are authorized to agree to these Terms.</P>
-              <P>You are responsible for the activity that occurs under your account, for keeping your master password and any recovery materials safe, and for promptly notifying us at support@novasafe.io of any suspected unauthorized access. Because NovaSafe uses zero-knowledge encryption, we cannot recover your vault if you lose your master password and recovery key.</P>
+              <P>You are responsible for the activity that occurs under your account, for keeping your master password and any recovery materials safe, and for promptly notifying us at support@novasafe.io of any suspected unauthorized access. If you forget your password, you can reset it using a code sent to your account email address, so keep that email account secure.</P>
             </>
           ),
         },
@@ -58,7 +58,7 @@ export default function TermsPage() {
           title: "Your content and intellectual property",
           body: (
             <>
-              <P>You retain all rights to the data you store in NovaSafe. We do not claim ownership of your vault contents, and we cannot read them. You grant us a limited license to process your encrypted data solely as necessary to provide the Service.</P>
+              <P>You retain all rights to the data you store in NovaSafe. We do not claim ownership of your vault contents. You grant us a limited license to process your data solely as necessary to provide the Service. How vault data is encrypted, and who manages the keys, is described in our Privacy Policy.</P>
               <P>The Service itself, including all software, documentation, designs, and trademarks, is owned by NovaSafe and its licensors and is protected by intellectual property laws.</P>
             </>
           ),

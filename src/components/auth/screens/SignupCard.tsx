@@ -311,7 +311,7 @@ export function SignupCard({ next, plan = "free", onComplete }: SignupCardProps)
               sub={
                 plan === "pro"
                   ? "Create your account first. Pro payment comes next."
-                  : "Free forever. No card required. End-to-end encrypted from day one."
+                  : "Free plan. No card required."
               }
             />
             <IdentityStep

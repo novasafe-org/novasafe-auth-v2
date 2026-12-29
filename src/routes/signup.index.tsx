@@ -32,7 +32,7 @@ export const Route = createFileRoute("/signup/")({
       { title: "Create your NovaSafe vault" },
       {
         name: "description",
-        content: "Set up your encrypted, zero-knowledge identity vault in two minutes.",
+        content: "Create your NovaSafe account and encrypted vault.",
       },
     ],
   }),

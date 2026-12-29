@@ -61,7 +61,7 @@ export const Route = createFileRoute("/login")({
       { title: "Sign in — NovaSafe" },
       {
         name: "description",
-        content: "Sign in to NovaSafe. Decrypted on your device, never on our servers.",
+        content: "Sign in to your NovaSafe vault.",
       },
     ],
   }),

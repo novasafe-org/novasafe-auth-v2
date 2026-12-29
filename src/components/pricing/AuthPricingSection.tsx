@@ -14,15 +14,15 @@ const freeFeatures = [
   "Up to 50 passwords & passkeys",
   "Single device",
   "Built-in authenticator",
-  "Zero-knowledge encryption",
+  "AES-256-GCM encrypted storage",
   "Browser extension",
 ];
 
 const proFeatures = [
   "Unlimited passwords, passkeys & notes",
   "Sync across every device",
-  "Secure sharing — end-to-end encrypted",
-  "Encrypted file attachments",
+  "Secure sharing",
+  "File attachments",
   "Priority support",
   "Early access to new features",
 ];
@@ -33,10 +33,10 @@ const comparisonRows = [
   { feature: "Single device", free: true, pro: false },
   { feature: "Sync across every device", free: false, pro: true },
   { feature: "Built-in authenticator", free: true, pro: true },
-  { feature: "Zero-knowledge encryption", free: true, pro: true },
+  { feature: "AES-256-GCM encrypted storage", free: true, pro: true },
   { feature: "Browser extension", free: true, pro: true },
   { feature: "Secure sharing", free: false, pro: true },
-  { feature: "Encrypted file attachments", free: false, pro: true },
+  { feature: "File attachments", free: false, pro: true },
   { feature: "Priority support", free: false, pro: true },
   { feature: "Early access to new features", free: false, pro: true },
 ] as const;
@@ -306,7 +306,7 @@ function PricingPlans({
           stacked ? "mt-6" : "mx-auto mt-6 max-w-3xl",
         )}
       >
-        AES-256-GCM end-to-end encryption · 30-day refund on monthly and yearly plans · Cancel anytime
+        AES-256-GCM encrypted storage · 30-day refund on monthly and yearly plans · Cancel anytime
       </div>
       <p
         className={cn(
