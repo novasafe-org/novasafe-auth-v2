@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.28
+
+### Changed
+
+Remove passkey claims from the sign-in site
+
 ## v1.1.27
 
 ### Changed
