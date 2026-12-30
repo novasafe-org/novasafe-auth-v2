@@ -107,7 +107,7 @@ export function EditorialPanel({ headline, kicker }: { headline: string; kicker:
           {headline}
         </h2>
         <p className="mt-4 text-[14px] leading-relaxed text-muted-foreground max-w-md">
-          A private, AI-assisted vault for every credential, passkey and identity you carry.
+          A private, AI-assisted vault for every credential and identity you carry.
         </p>
 
         <div className="mt-7 flex items-center gap-5 text-[11px] text-muted-foreground">
@@ -189,8 +189,8 @@ function FloatingPasskeyCard() {
           <Fingerprint className="h-4 w-4 text-primary" />
         </div>
         <div className="flex-1">
-          <div className="text-[13px] font-medium">Passkey ready</div>
-          <div className="text-[11px] text-muted-foreground">Touch ID · MacBook Pro</div>
+          <div className="text-[13px] font-medium">Biometric unlock</div>
+          <div className="text-[11px] text-muted-foreground">Face ID · fingerprint</div>
         </div>
       </div>
       <button className="mt-3 w-full h-8 rounded-lg bg-gradient-primary text-primary-foreground text-[11px] font-medium shadow-cta">
