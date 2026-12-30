@@ -11,7 +11,7 @@ const proPrice = {
 };
 
 const freeFeatures = [
-  "Up to 50 passwords & passkeys",
+  "Up to 50 passwords",
   "Single device",
   "Built-in authenticator",
   "AES-256-GCM encrypted storage",
@@ -19,7 +19,7 @@ const freeFeatures = [
 ];
 
 const proFeatures = [
-  "Unlimited passwords, passkeys & notes",
+  "Unlimited passwords & notes",
   "Sync across every device",
   "Secure sharing",
   "File attachments",
@@ -28,8 +28,8 @@ const proFeatures = [
 ];
 
 const comparisonRows = [
-  { feature: "Up to 50 passwords & passkeys", free: true, pro: false },
-  { feature: "Unlimited passwords, passkeys & notes", free: false, pro: true },
+  { feature: "Up to 50 passwords", free: true, pro: false },
+  { feature: "Unlimited passwords & notes", free: false, pro: true },
   { feature: "Single device", free: true, pro: false },
   { feature: "Sync across every device", free: false, pro: true },
   { feature: "Built-in authenticator", free: true, pro: true },

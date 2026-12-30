@@ -612,7 +612,7 @@ function ForgotScreen({
         {[
           { icon: Mail, title: "Email recovery code", desc: "Send a one-time code to your inbox" },
           { icon: KeyRound, title: "Recovery key file", desc: "Use the encrypted PDF you saved" },
-          { icon: Fingerprint, title: "Passkey or biometric", desc: "Use a trusted device" },
+          { icon: Fingerprint, title: "Biometric unlock", desc: "Use a trusted device" },
         ].map((opt, i) => (
           <RecoveryOption
             key={opt.title}
@@ -1280,7 +1280,7 @@ function BiometricScreen({ go }: { go: (s: Step) => void }) {
       <Title
         eyebrow="Biometrics"
         title="You are the password"
-        sub="Unlock instantly with Face ID, fingerprint or a passkey."
+        sub="Unlock instantly with Face ID or fingerprint."
       />
 
       <div className="relative mx-auto h-36 w-36">
@@ -1300,7 +1300,6 @@ function BiometricScreen({ go }: { go: (s: Step) => void }) {
       <div className="grid gap-2">
         <BioOption icon={ScanFace} label="Face ID" sub="Recommended on this Mac" active />
         <BioOption icon={Fingerprint} label="Touch ID" sub="Use registered fingerprints" />
-        <BioOption icon={KeyRound} label="Hardware passkey" sub="YubiKey, Titan or platform key" />
       </div>
 
       {!done ? (
